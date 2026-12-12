@@ -40,6 +40,7 @@ import com.kidclock.moonrise.core.SleepSchedule
 import com.kidclock.moonrise.core.SleepTimeline
 import com.kidclock.moonrise.platform.AppSettings
 import com.kidclock.moonrise.platform.ChimePlayer
+import com.kidclock.moonrise.platform.SoundPlayer
 import com.kidclock.moonrise.platform.ScreenControl
 import com.kidclock.moonrise.platform.SessionController
 import kotlinx.coroutines.delay
@@ -95,6 +96,8 @@ fun SleepModeScreen(schedule: SleepSchedule, settings: AppSettings, session: Ses
         playedWake = true
         if (isDemo) return@LaunchedEffect
         ScreenControl.setMorning(activity)
+        // The sun is up: any lullaby or noise still playing gives way to the wake sound.
+        SoundPlayer.stop()
         // Only chime if we reached wake time recently (not when relaunched hours later).
         if (System.currentTimeMillis() - schedule.wake < 10 * 60_000L) ChimePlayer.play(settings.wakeSound)
     }

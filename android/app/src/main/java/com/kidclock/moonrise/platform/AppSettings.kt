@@ -3,6 +3,7 @@ package com.kidclock.moonrise.platform
 import android.content.SharedPreferences
 import androidx.compose.runtime.mutableStateOf
 import com.kidclock.moonrise.core.NightColor
+import com.kidclock.moonrise.core.SoundCatalog
 import com.kidclock.moonrise.core.WakeSound
 import kotlin.properties.ReadWriteProperty
 import kotlin.reflect.KProperty
@@ -18,6 +19,11 @@ class AppSettings(private val prefs: SharedPreferences) {
     var strokeOpacity by floatPref("strokeOpacity", 0.6f)
     var nightColor by enumPref("nightColor", NightColor.AMBER)
     var wakeSound by enumPref("wakeSound", WakeSound.SILENT)
+    /** Sleep sounds: what to play (a SoundChoice id), the timer, volume, and whether it starts with Sleep Mode. */
+    var sleepSoundId by stringPref("sleepSoundID", SoundCatalog.defaultChoice.id)
+    var sleepTimerMinutes by intPref("sleepTimerMinutes", 15)
+    var sleepVolume by floatPref("sleepVolume", 0.5f)
+    var soundWithSleepMode by boolPref("soundWithSleepMode", false)
     var pinEnabled by boolPref("pinEnabled", false)
     var pin by stringPref("parentPIN", "")
     /** Ask Android to pin the app (screen pinning) while Sleep Mode runs. */

@@ -74,6 +74,8 @@ struct SleepModeView: View {
         playedWake = true
         guard schedule.kind != .demo else { return }
         ScreenControl.setMorning()
+        // The sun is up: any lullaby or noise still playing gives way to the wake sound.
+        SoundPlayer.shared.stop()
         // Only chime if we reached wake time recently (not when relaunched hours later).
         if Date().timeIntervalSince(schedule.wake) < 10 * 60 {
             ChimePlayer.shared.play(settings.wakeSound)

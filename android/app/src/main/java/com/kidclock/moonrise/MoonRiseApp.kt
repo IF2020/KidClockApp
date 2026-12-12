@@ -4,6 +4,7 @@ import android.app.Application
 import android.content.Context
 import com.kidclock.moonrise.platform.AppSettings
 import com.kidclock.moonrise.platform.SessionController
+import com.kidclock.moonrise.platform.SoundPlayer
 
 /** Holds the app-wide settings and session so they survive rotation and activity restarts. */
 class MoonRiseApp : Application() {
@@ -17,5 +18,6 @@ class MoonRiseApp : Application() {
         val prefs = getSharedPreferences("moonrise", Context.MODE_PRIVATE)
         settings = AppSettings(prefs)
         session = SessionController(this, prefs)
+        SoundPlayer.init(this)
     }
 }

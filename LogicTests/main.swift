@@ -1,5 +1,7 @@
 // Foundation-only checks for the sleep-trainer logic. Runs on macOS or Linux:
-//   swiftc -o /tmp/logic KidClockApp/Core/SleepSchedule.swift KidClockApp/Core/BatteryReceipt.swift LogicTests/main.swift && /tmp/logic
+//   swiftc -O -o /tmp/logic KidClockApp/Core/SleepSchedule.swift KidClockApp/Core/BatteryReceipt.swift \
+//     KidClockApp/Core/MidiSynth.swift KidClockApp/Core/NoiseSynth.swift KidClockApp/Core/SleepTimer.swift \
+//     KidClockApp/Core/SoundCatalog.swift LogicTests/main.swift && /tmp/logic   (run from the repository root)
 import Foundation
 
 var failures = 0
@@ -82,5 +84,84 @@ check(heavy.batteryDelta == 10 && !heavy.isEfficient, "10% is not efficient")
 
 let charged = BatteryReceipt.make(from: snap, endLevel: 0.95, end: start.addingTimeInterval(3600))
 check(charged.batteryDelta == 0, "delta never negative")
+
+
+// MARK: Sleep sounds
+
+// Every bundled lullaby parses, has the expected notes and length, and renders cleanly.
+let expectedLullabies: [String: (notes: Int, seconds: Double)] = [
+    "brahms_lullaby": (262, 88.2), "mozart_twinkle": (279, 78.9), "bach_prelude": (549, 142.0),
+    "pachelbel_canon": (380, 77.8), "greensleeves": (230, 69.3),
+]
+check(Set(SoundCatalog.lullabies.map(\.id)) == Set(expectedLullabies.keys), "catalog lists every bundled MIDI file")
+for (name, expected) in expectedLullabies {
+    guard let data = FileManager.default.contents(atPath: "KidClockApp/Sounds/\(name).mid"),
+          let notes = try? MidiSynth.parse(data) else {
+        check(false, "\(name).mid missing or unreadable")
+        continue
+    }
+    check(notes.count == expected.notes, "\(name): \(notes.count) notes, expected \(expected.notes)")
+    let end = notes.map(\.end).max() ?? 0
+    check(abs(end - expected.seconds) < 0.6, "\(name): lasts \(end) s, expected about \(expected.seconds)")
+    check(notes.allSatisfy { $0.end > $0.start && (21...108).contains($0.key) }, "\(name): sane notes")
+}
+
+if let data = FileManager.default.contents(atPath: "KidClockApp/Sounds/brahms_lullaby.mid"),
+   let notes = try? MidiSynth.parse(data) {
+    let pcm = MidiSynth.render(notes)
+    let peak = pcm.reduce(Float(0)) { max($0, abs($1)) }
+    check(abs(pcm.count - Int(((notes.map(\.end).max() ?? 0) + 2.5) * MidiSynth.sampleRate)) <= 1, "render length = piece + 2.5 s tail")
+    check(abs(peak - 0.7) < 0.001 && pcm.allSatisfy { $0.isFinite }, "rendered lullaby normalised to 0.7, no NaNs")
+    check(pcm.suffix(Int(MidiSynth.sampleRate)).allSatisfy { abs($0) < 0.001 }, "silent tail before the loop restarts")
+}
+
+// Hand-made MIDI: format 0, running status, note-on velocity 0 as note-off, tempo change, drums ignored.
+let tinyMidi = Data([
+    0x4D, 0x54, 0x68, 0x64, 0, 0, 0, 6, 0, 0, 0, 1, 0x00, 0x60, // MThd, format 0, 1 track, 96 ppq
+    0x4D, 0x54, 0x72, 0x6B, 0, 0, 0, 0x21,
+    0x00, 0xFF, 0x51, 0x03, 0x0F, 0x42, 0x40, // tempo 1,000,000 us per quarter (60 bpm)
+    0x00, 0x90, 60, 100,                       // C4 on
+    0x60, 62, 90,                              // running status: D4 on after 1 beat
+    0x00, 60, 0,                               // running status: C4 off (velocity 0)
+    0x60, 0x80, 62, 0,                         // D4 off after another beat
+    0x00, 0x99, 36, 100, 0x10, 0x89, 36, 0,    // drum on channel 10, ignored
+    0x00, 0xFF, 0x2F, 0x00,
+])
+if let tiny = try? MidiSynth.parse(tinyMidi) {
+    check(tiny == [MidiNote(start: 0, end: 1, key: 60, velocity: 100), MidiNote(start: 1, end: 2, key: 62, velocity: 90)],
+          "tiny MIDI parsed as C4 0-1 s and D4 1-2 s, got \(tiny)")
+} else {
+    check(false, "tiny MIDI should parse")
+}
+check((try? MidiSynth.parse(Data("ID3 not midi".utf8))) == nil, "MP3 bytes are not taken for MIDI")
+
+for kind in NoiseKind.allCases {
+    let loop = NoiseSynth.render(kind)
+    check(loop.count == Int(NoiseSynth.loopSeconds * NoiseSynth.sampleRate), "\(kind): 30 s loop")
+    check(loop.allSatisfy { $0.isFinite && abs($0) <= 0.95 }, "\(kind): within -0.95...0.95")
+    let rms = sqrt(loop.reduce(0.0) { $0 + Double($1) * Double($1) } / Double(loop.count))
+    check(rms > 0.08 && rms < 0.2, "\(kind): steady loudness, rms \(rms)")
+}
+check(NoiseSynth.render(.pink, seconds: 2) == NoiseSynth.render(.pink, seconds: 2), "noise is deterministic")
+
+// Sleep timer: full volume, then a 30-second fade, then off.
+let timerStart = date(2026, 12, 14, 19, 0)
+let fifteen = SleepTimer(start: timerStart, minutes: 15)
+check(fifteen.volumeFactor(at: timerStart) == 1, "timer starts at full volume")
+check(fifteen.volumeFactor(at: timerStart.addingTimeInterval(14 * 60)) == 1, "full volume a minute before the end")
+check(abs(fifteen.volumeFactor(at: timerStart.addingTimeInterval(15 * 60 - 15)) - 0.5) < 1e-9, "half volume 15 s before the end")
+check(fifteen.volumeFactor(at: fifteen.end) == 0 && fifteen.isFinished(at: fifteen.end), "silent and finished at the end")
+check(!fifteen.isFinished(at: fifteen.end.addingTimeInterval(-1)), "not finished a second early")
+check(SleepTimer.options == [0, 5, 10, 15, 30, 60], "timer choices: off, 5, 10, 15, 30, 60 min")
+check(SleepTimer.countdown(fifteen.remaining(at: timerStart.addingTimeInterval(30))) == "14:30", "countdown text")
+check(SleepTimer.label(60) == "1 h" && SleepTimer.label(0) == "Off", "timer labels")
+
+// Sound ids round-trip, imported names never clash.
+for c in [SoundChoice.lullaby("bach_prelude"), .noise(.ocean), .file("My song: v2.mp3")] {
+    check(SoundChoice(id: c.id) == c, "sound id round trip \(c.id)")
+}
+check(SoundChoice(id: "noise:nope") == nil && SoundChoice(id: "junk") == nil, "bad ids rejected")
+check(SoundCatalog.uniqueName(for: "Song.mp3", existing: ["Song.mp3", "Song 2.mp3"]) == "Song 3.mp3", "unique import names")
+check(SoundCatalog.isMidi("a.MID") && !SoundCatalog.isMidi("a.mp3"), "MIDI detected by extension")
 
 if failures == 0 { print("All logic checks passed") } else { print("\(failures) check(s) failed"); exit(1) }

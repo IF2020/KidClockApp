@@ -14,6 +14,8 @@ adb shell am broadcast -a com.android.systemui.demo -e command battery -e level 
 adb shell am broadcast -a com.android.systemui.demo -e command network -e wifi show -e level 4
 adb shell am broadcast -a com.android.systemui.demo -e command notifications -e visible false
 adb shell cmd uimode night yes || true
+# Skip the one-time "Viewing full screen" hint that covers the sleep screen.
+adb shell settings put secure immersive_mode_confirmations confirmed
 
 for s in $SCENES; do
   adb shell am force-stop com.kidclock.moonrise

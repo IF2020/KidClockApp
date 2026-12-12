@@ -18,6 +18,10 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
+import com.kidclock.moonrise.ScreenshotScene
+import com.kidclock.moonrise.core.SoundCatalog
+import com.kidclock.moonrise.core.SoundChoice
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
@@ -82,8 +86,25 @@ fun ParentHomeScreen(settings: AppSettings, session: SessionController, requestR
     val context = LocalContext.current
     val is24 = DateFormat.is24HourFormat(context)
 
+    // Debug screenshot runs only (see ScreenshotScene): open at a section and start a sound.
+    val scene = ScreenshotScene.current
+    val listState = rememberLazyListState(
+        initialFirstVisibleItemIndex = when (scene) {
+            ScreenshotScene.SOUNDS, ScreenshotScene.PICKER -> 3
+            ScreenshotScene.DISPLAY -> 5
+            else -> 0
+        },
+    )
+    LaunchedEffect(scene) {
+        if (scene == ScreenshotScene.SOUNDS) {
+            val choice = SoundChoice.fromId(settings.sleepSoundId) ?: SoundCatalog.defaultChoice
+            SoundPlayer.play(choice, settings.sleepTimerMinutes, settings.sleepVolume)
+        }
+    }
+
     LazyColumn(
-        Modifier
+        state = listState,
+        modifier = Modifier
             .fillMaxWidth()
             .windowInsetsPadding(WindowInsets.safeDrawing),
         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),

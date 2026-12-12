@@ -20,7 +20,13 @@ struct RootView: View {
 
     var body: some View {
         ZStack {
-            if let schedule = session.schedule {
+            if ScreenshotScene.current == .picker {
+                NavigationStack {
+                    Color.clear
+                        .navigationTitle("MoonRise")
+                        .navigationDestination(isPresented: .constant(true)) { SoundPickerView() }
+                }
+            } else if let schedule = session.schedule {
                 SleepModeView(schedule: schedule)
                     .transition(.opacity)
             } else {

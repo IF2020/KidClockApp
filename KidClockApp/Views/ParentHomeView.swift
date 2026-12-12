@@ -14,6 +14,7 @@ struct ParentHomeView: View {
 
     var body: some View {
         NavigationStack {
+          ScrollViewReader { proxy in
             Form {
                 if let receipt = session.receipt {
                     Section {
@@ -68,12 +69,14 @@ struct ParentHomeView: View {
                             .frame(maxWidth: .infinity)
                         }
                     }
+                    .id("nap")
                 }
 
                 SleepSoundsSection()
 
                 Section("Display") {
                     Toggle("Show small clock digits (big kids)", isOn: $settings.showDigits)
+                        .id("display")
                     Toggle("Countdown stars", isOn: $settings.starsEnabled)
                     if settings.starsEnabled {
                         Stepper("Stars: \(settings.starCount)", value: $settings.starCount, in: 5...12)
@@ -143,6 +146,25 @@ struct ParentHomeView: View {
                 GuidedAccessTipView()
             }
             .onAppear { pinDraft = settings.pin }
+            .task { await showScreenshotScene(proxy) }
+          }
+        }
+    }
+
+    /// Debug screenshot runs only (see ScreenshotScene): scroll to a section and start a sound.
+    @MainActor
+    private func showScreenshotScene(_ proxy: ScrollViewProxy) async {
+        guard let scene = ScreenshotScene.current else { return }
+        try? await Task.sleep(nanoseconds: 600_000_000)
+        switch scene {
+        case .sounds:
+            let choice = SoundChoice(id: settings.sleepSoundID) ?? SoundCatalog.defaultChoice
+            SoundPlayer.shared.play(choice, timerMinutes: settings.sleepTimerMinutes, volume: settings.sleepVolume)
+            proxy.scrollTo("nap", anchor: .top)
+        case .display:
+            proxy.scrollTo("display", anchor: .top)
+        default:
+            break
         }
     }
 

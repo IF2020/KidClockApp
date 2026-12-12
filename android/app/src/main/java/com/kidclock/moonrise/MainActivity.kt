@@ -28,6 +28,8 @@ class MainActivity : ComponentActivity() {
         val app = application as MoonRiseApp
         val settings = app.settings
         val session = app.session
+        ScreenshotScene.readFrom(this)
+        ScreenshotScene.current?.schedule()?.let(session::showForScreenshot)
 
         setContent {
             MaterialTheme(colorScheme = MoonRiseColors) {

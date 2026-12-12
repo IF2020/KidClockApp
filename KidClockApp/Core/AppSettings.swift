@@ -1,0 +1,75 @@
+import Foundation
+import Combine
+
+enum NightColor: String, CaseIterable, Identifiable {
+    case amber
+    case blue
+    var id: String { rawValue }
+    var label: String { self == .amber ? "Warm amber" : "Soft blue" }
+}
+
+enum WakeSound: String, CaseIterable, Identifiable {
+    case silent
+    case chime
+    case birds
+    case bells
+    var id: String { rawValue }
+    var label: String {
+        switch self {
+        case .silent: return "Silent (visual only)"
+        case .chime: return "Soft chime"
+        case .birds: return "Bird chirps"
+        case .bells: return "Gentle bells"
+        }
+    }
+}
+
+/// Parent settings, saved on device only (no network, no analytics).
+final class AppSettings: ObservableObject {
+    private let defaults: UserDefaults
+
+    @Published var weekdayWakeMinutes: Int { didSet { defaults.set(weekdayWakeMinutes, forKey: Keys.weekday) } }
+    @Published var weekendWakeMinutes: Int { didSet { defaults.set(weekendWakeMinutes, forKey: Keys.weekend) } }
+    @Published var showDigits: Bool { didSet { defaults.set(showDigits, forKey: Keys.digits) } }
+    @Published var starsEnabled: Bool { didSet { defaults.set(starsEnabled, forKey: Keys.stars) } }
+    @Published var starCount: Int { didSet { defaults.set(starCount, forKey: Keys.starCount) } }
+    /// Software dimming of the artwork, 0.01...1.
+    @Published var strokeOpacity: Double { didSet { defaults.set(strokeOpacity, forKey: Keys.opacity) } }
+    @Published var nightColor: NightColor { didSet { defaults.set(nightColor.rawValue, forKey: Keys.color) } }
+    @Published var wakeSound: WakeSound { didSet { defaults.set(wakeSound.rawValue, forKey: Keys.sound) } }
+    @Published var pinEnabled: Bool { didSet { defaults.set(pinEnabled, forKey: Keys.pinEnabled) } }
+    @Published var pin: String { didSet { defaults.set(pin, forKey: Keys.pin) } }
+    @Published var efficientMornings: Int { didSet { defaults.set(efficientMornings, forKey: Keys.mornings) } }
+    @Published var reviewRequested: Bool { didSet { defaults.set(reviewRequested, forKey: Keys.reviewed) } }
+
+    init(defaults: UserDefaults = .standard) {
+        self.defaults = defaults
+        weekdayWakeMinutes = defaults.object(forKey: Keys.weekday) as? Int ?? (6 * 60 + 45)
+        weekendWakeMinutes = defaults.object(forKey: Keys.weekend) as? Int ?? (7 * 60 + 15)
+        showDigits = defaults.object(forKey: Keys.digits) as? Bool ?? false
+        starsEnabled = defaults.object(forKey: Keys.stars) as? Bool ?? true
+        starCount = defaults.object(forKey: Keys.starCount) as? Int ?? 8
+        strokeOpacity = defaults.object(forKey: Keys.opacity) as? Double ?? 0.6
+        nightColor = NightColor(rawValue: defaults.string(forKey: Keys.color) ?? "") ?? .amber
+        wakeSound = WakeSound(rawValue: defaults.string(forKey: Keys.sound) ?? "") ?? .silent
+        pinEnabled = defaults.object(forKey: Keys.pinEnabled) as? Bool ?? false
+        pin = defaults.string(forKey: Keys.pin) ?? ""
+        efficientMornings = defaults.object(forKey: Keys.mornings) as? Int ?? 0
+        reviewRequested = defaults.object(forKey: Keys.reviewed) as? Bool ?? false
+    }
+
+    private enum Keys {
+        static let weekday = "weekdayWakeMinutes"
+        static let weekend = "weekendWakeMinutes"
+        static let digits = "showDigits"
+        static let stars = "starsEnabled"
+        static let starCount = "starCount"
+        static let opacity = "strokeOpacity"
+        static let color = "nightColor"
+        static let sound = "wakeSound"
+        static let pinEnabled = "pinEnabled"
+        static let pin = "parentPIN"
+        static let mornings = "efficientMornings"
+        static let reviewed = "reviewRequested"
+    }
+}

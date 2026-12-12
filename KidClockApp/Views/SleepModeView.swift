@@ -1,0 +1,130 @@
+import SwiftUI
+
+/// The child-facing screen. Every touch is swallowed except a 3-second hold on the corner padlock.
+struct SleepModeView: View {
+    let schedule: SleepSchedule
+
+    @EnvironmentObject private var settings: AppSettings
+    @EnvironmentObject private var session: SessionController
+    @State private var showPIN = false
+    @State private var playedWake = false
+
+    var body: some View {
+        TimelineView(SleepTimeline(schedule: schedule, coarseInterval: settings.showDigits ? 60 : 300)) { context in
+            let state = schedule.state(at: context.date)
+            let shift = BurnInShift.offset(at: context.date)
+            ZStack {
+                SkyView(state: state,
+                        nightColor: settings.nightColor,
+                        strokeOpacity: schedule.kind == .demo ? max(settings.strokeOpacity, 0.8) : settings.strokeOpacity,
+                        starsEnabled: settings.starsEnabled,
+                        starCount: settings.starCount,
+                        burnInOffset: CGSize(width: shift.x, height: shift.y))
+
+                if settings.showDigits && schedule.kind != .demo {
+                    CornerClock(date: context.date,
+                                color: SkyView.strokeColor(for: state, night: settings.nightColor),
+                                opacity: max(0.25, settings.strokeOpacity))
+                        .offset(x: shift.x, y: shift.y)
+                }
+
+                if schedule.kind == .demo {
+                    DemoCaption(stage: state.stage)
+                }
+            }
+            .task(id: state.stage) {
+                await handleStage(state.stage)
+            }
+        }
+        // Swallow every tap and swipe so toddlers can't change anything.
+        .contentShape(Rectangle())
+        .onTapGesture {}
+        .gesture(DragGesture(minimumDistance: 0).onChanged { _ in })
+        .overlay(alignment: .bottomTrailing) {
+            PadlockHoldButton {
+                if settings.pinEnabled && settings.pin.count == 4 {
+                    showPIN = true
+                } else {
+                    session.stop(settings: settings)
+                }
+            }
+            .padding(24)
+        }
+        .overlay {
+            if showPIN {
+                PINPadView(expected: settings.pin,
+                           onSuccess: { showPIN = false; session.stop(settings: settings) },
+                           onCancel: { showPIN = false })
+            }
+        }
+        .statusBarHidden(true)
+        .persistentSystemOverlays(.hidden)
+        .ignoresSafeArea()
+        .task {
+            // The demo ends by itself a few seconds after the sun appears.
+            guard schedule.kind == .demo else { return }
+            try? await Task.sleep(nanoseconds: UInt64((schedule.duration + 4.2) * 1_000_000_000))
+            session.finishDemoIfNeeded()
+        }
+    }
+
+    @MainActor
+    private func handleStage(_ stage: NightStage) async {
+        guard stage == .okToWake, !playedWake else { return }
+        playedWake = true
+        guard schedule.kind != .demo else { return }
+        ScreenControl.setMorning()
+        // Only chime if we reached wake time recently (not when relaunched hours later).
+        if Date().timeIntervalSince(schedule.wake) < 10 * 60 {
+            ChimePlayer.shared.play(settings.wakeSound)
+        }
+    }
+}
+
+/// Small, dim digits in the corner for big kids learning to tell the time.
+private struct CornerClock: View {
+    let date: Date
+    let color: Color
+    let opacity: Double
+
+    var body: some View {
+        VStack {
+            Spacer()
+            HStack {
+                Text(date, format: .dateTime.hour().minute())
+                    .font(.system(size: 18, weight: .light, design: .rounded).monospacedDigit())
+                    .foregroundStyle(color)
+                    .opacity(opacity)
+                    .padding(28)
+                Spacer()
+            }
+        }
+        .allowsHitTesting(false)
+    }
+}
+
+/// Short words for the parent to read aloud during the 10-second demo.
+private struct DemoCaption: View {
+    let stage: NightStage
+
+    var body: some View {
+        VStack {
+            Text(text)
+                .font(.system(.title3, design: .rounded))
+                .foregroundStyle(Color(white: 0.55))
+                .multilineTextAlignment(.center)
+                .padding(.top, 60)
+                .padding(.horizontal, 24)
+            Spacer()
+        }
+        .allowsHitTesting(false)
+    }
+
+    private var text: String {
+        switch stage {
+        case .deepNight: return "The moon is sleeping. Stay in bed while the stars go out."
+        case .warmup: return "The moon is getting warm. Morning is coming. Stay in bed quietly."
+        case .okToWake: return "The sun is awake! Now you can come and get Mummy and Daddy."
+        }
+    }
+}

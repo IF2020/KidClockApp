@@ -30,6 +30,7 @@ struct ParentHomeView: View {
                 Section {
                     Button {
                         session.startNight(settings: settings)
+                        SoundPlayer.shared.startForSleepMode(settings: settings)
                     } label: {
                         VStack(alignment: .leading, spacing: 4) {
                             Label("Start Sleep Mode", systemImage: "moon.zzz")
@@ -61,12 +62,15 @@ struct ParentHomeView: View {
                         ForEach(napOptions, id: \.self) { minutes in
                             Button(napLabel(minutes)) {
                                 session.startNap(minutes: minutes)
+                                SoundPlayer.shared.startForSleepMode(settings: settings)
                             }
                             .buttonStyle(.bordered)
                             .frame(maxWidth: .infinity)
                         }
                     }
                 }
+
+                SleepSoundsSection()
 
                 Section("Display") {
                     Toggle("Show small clock digits (big kids)", isOn: $settings.showDigits)

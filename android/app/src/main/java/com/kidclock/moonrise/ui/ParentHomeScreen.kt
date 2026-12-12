@@ -62,6 +62,7 @@ import com.kidclock.moonrise.core.WakeSound
 import com.kidclock.moonrise.platform.AppSettings
 import com.kidclock.moonrise.platform.ChimePlayer
 import com.kidclock.moonrise.platform.SessionController
+import com.kidclock.moonrise.platform.SoundPlayer
 import kotlinx.coroutines.delay
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -113,7 +114,10 @@ fun ParentHomeScreen(settings: AppSettings, session: SessionController, requestR
         item {
             Section("Tonight", footer = "The demo shows Moon → Stars → Sunshine so you can explain the rule: stay in bed while the moon is sleeping; when the sun wakes up, you can get up.") {
                 Button(
-                    onClick = { session.startNight(settings) },
+                    onClick = {
+                        session.startNight(settings)
+                        SoundPlayer.startForSleepMode(settings)
+                    },
                     modifier = Modifier.fillMaxWidth(),
                     contentPadding = PaddingValues(16.dp),
                 ) {
@@ -141,7 +145,10 @@ fun ParentHomeScreen(settings: AppSettings, session: SessionController, requestR
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
                     for (minutes in listOf(45, 60, 90, 120)) {
                         OutlinedButton(
-                            onClick = { session.startNap(minutes) },
+                            onClick = {
+                                session.startNap(minutes)
+                                SoundPlayer.startForSleepMode(settings)
+                            },
                             modifier = Modifier.weight(1f),
                             contentPadding = PaddingValues(4.dp),
                         ) { Text(if (minutes % 60 == 0) "${minutes / 60}h" else "${minutes}m") }
@@ -149,6 +156,8 @@ fun ParentHomeScreen(settings: AppSettings, session: SessionController, requestR
                 }
             }
         }
+
+        item { SleepSoundsSection(settings) }
 
         item {
             Section("Display") {
@@ -246,7 +255,7 @@ fun ParentHomeScreen(settings: AppSettings, session: SessionController, requestR
 }
 
 @Composable
-private fun Section(title: String, footer: String? = null, content: @Composable () -> Unit) {
+internal fun Section(title: String, footer: String? = null, content: @Composable () -> Unit) {
     Column(Modifier.widthIn(max = 640.dp).fillMaxWidth()) {
         Text(
             title.uppercase(),
@@ -269,7 +278,7 @@ private fun Section(title: String, footer: String? = null, content: @Composable 
 }
 
 @Composable
-private fun SwitchRow(label: String, checked: Boolean, onChange: (Boolean) -> Unit) {
+internal fun SwitchRow(label: String, checked: Boolean, onChange: (Boolean) -> Unit) {
     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
         Text(label, Modifier.weight(1f).padding(end = 12.dp))
         Switch(checked = checked, onCheckedChange = onChange)
@@ -277,7 +286,7 @@ private fun SwitchRow(label: String, checked: Boolean, onChange: (Boolean) -> Un
 }
 
 @Composable
-private fun RadioRow(label: String, selected: Boolean, onClick: () -> Unit) {
+internal fun RadioRow(label: String, selected: Boolean, onClick: () -> Unit) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
@@ -290,7 +299,7 @@ private fun RadioRow(label: String, selected: Boolean, onClick: () -> Unit) {
 }
 
 @Composable
-private fun ValueRow(label: String, value: String, onClick: () -> Unit) {
+internal fun ValueRow(label: String, value: String, onClick: () -> Unit) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier

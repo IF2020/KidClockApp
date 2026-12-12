@@ -1,0 +1,157 @@
+import SwiftUI
+import UniformTypeIdentifiers
+
+/// The "Sleep sounds" section on the parent screen: choose a sound, play/stop, sleep timer, volume.
+struct SleepSoundsSection: View {
+    @EnvironmentObject private var settings: AppSettings
+    @ObservedObject private var player = SoundPlayer.shared
+
+    private var choice: SoundChoice { SoundChoice(id: settings.sleepSoundID) ?? SoundCatalog.defaultChoice }
+
+    var body: some View {
+        Section {
+            NavigationLink {
+                SoundPickerView()
+            } label: {
+                HStack {
+                    Text("Sound")
+                    Spacer()
+                    Text(choice.title)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                }
+            }
+
+            Button {
+                if player.isPlaying {
+                    player.stop()
+                } else {
+                    player.play(choice, timerMinutes: settings.sleepTimerMinutes, volume: settings.sleepVolume)
+                }
+            } label: {
+                HStack {
+                    Label(player.isPlaying ? "Stop" : "Play", systemImage: player.isPlaying ? "stop.fill" : "play.fill")
+                    Spacer()
+                    if player.isLoading {
+                        ProgressView()
+                    } else if player.isPlaying {
+                        Text(statusText)
+                            .font(.footnote.monospacedDigit())
+                            .foregroundStyle(.secondary)
+                    }
+                }
+            }
+
+            VStack(alignment: .leading, spacing: 8) {
+                Text("Sleep timer")
+                Picker("Sleep timer", selection: $settings.sleepTimerMinutes) {
+                    ForEach(SleepTimer.options, id: \.self) { Text(SleepTimer.label($0)).tag($0) }
+                }
+                .pickerStyle(.segmented)
+                .labelsHidden()
+            }
+            .onChange(of: settings.sleepTimerMinutes) { player.setTimer(minutes: $0) }
+
+            HStack {
+                Image(systemName: "speaker.fill").foregroundStyle(.secondary)
+                Slider(value: $settings.sleepVolume, in: 0.05...1)
+                Image(systemName: "speaker.wave.3.fill").foregroundStyle(.secondary)
+            }
+            .onChange(of: settings.sleepVolume) { player.setVolume($0) }
+
+            Toggle("Play when Sleep Mode starts", isOn: $settings.soundWithSleepMode)
+
+            if let error = player.errorMessage {
+                Text(error).font(.footnote).foregroundStyle(.orange)
+            }
+        } header: {
+            Text("Sleep sounds")
+        } footer: {
+            Text("Plays on a loop and turns itself off when the sleep timer ends, fading out over the last 30 seconds. The lullabies are public-domain classical pieces and the noises are made on this device.")
+        }
+    }
+
+    private var statusText: String {
+        guard player.timer != nil else { return "Playing" }
+        return "Stops in \(SleepTimer.countdown(player.remaining))"
+    }
+}
+
+/// Lists the bundled lullabies, generated noises and the parent's own imported files.
+struct SoundPickerView: View {
+    @EnvironmentObject private var settings: AppSettings
+    @ObservedObject private var player = SoundPlayer.shared
+    @State private var importing = false
+
+    var body: some View {
+        List {
+            Section("Lullabies") {
+                ForEach(SoundCatalog.lullabies) { item in
+                    row(.lullaby(item.id), subtitle: item.composer)
+                }
+            }
+            Section("Soothing sounds") {
+                ForEach(NoiseKind.allCases) { kind in
+                    row(.noise(kind), subtitle: nil)
+                }
+            }
+            Section {
+                ForEach(player.importedFiles, id: \.self) { name in
+                    row(.file(name), subtitle: nil)
+                }
+                .onDelete { offsets in
+                    for i in offsets {
+                        let name = player.importedFiles[i]
+                        if settings.sleepSoundID == SoundChoice.file(name).id { settings.sleepSoundID = SoundCatalog.defaultChoice.id }
+                        player.deleteImported(name)
+                    }
+                }
+                Button {
+                    importing = true
+                } label: {
+                    Label("Import audio file…", systemImage: "plus.circle")
+                }
+            } header: {
+                Text("My sounds")
+            } footer: {
+                Text("MP3, M4A, AAC, WAV, AIFF or MIDI from Files. A copy is kept inside MoonRise on this device only. Swipe left to remove one.")
+            }
+            Section {
+                Text("Lullabies: Brahms, Mozart, Bach and Pachelbel (all public domain) and the traditional Greensleeves, arranged for MoonRise and released under CC0. Noises are generated by the app. Nothing is downloaded.")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+            }
+        }
+        .navigationTitle("Sound")
+        .fileImporter(isPresented: $importing, allowedContentTypes: [.audio, .midi], allowsMultipleSelection: true) { result in
+            guard case .success(let urls) = result else { return }
+            var last: String?
+            for url in urls { last = player.importFile(from: url) ?? last }
+            if let last { select(.file(last)) }
+        }
+    }
+
+    private func row(_ choice: SoundChoice, subtitle: String?) -> some View {
+        Button {
+            select(choice)
+        } label: {
+            HStack {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(choice.title).foregroundStyle(.primary)
+                    if let subtitle {
+                        Text(subtitle).font(.footnote).foregroundStyle(.secondary)
+                    }
+                }
+                Spacer()
+                if settings.sleepSoundID == choice.id {
+                    Image(systemName: "checkmark").foregroundStyle(Color.accentColor)
+                }
+            }
+        }
+    }
+
+    private func select(_ choice: SoundChoice) {
+        settings.sleepSoundID = choice.id
+        player.switchTo(choice)
+    }
+}

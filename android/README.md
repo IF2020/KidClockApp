@@ -1,14 +1,17 @@
 # MoonRise for Android
 
-Kotlin + Jetpack Compose version of MoonRise, with the same features and look as the iOS app. Minimum Android 8.0 (API 26), targets Android 16 (API 36). No permissions in the manifest.
+Kotlin + Jetpack Compose version of MoonRise, with the same features and look as the iOS app. Minimum Android 8.0 (API 26), targets Android 16 (API 36). No permissions in the manifest (imported sounds come through the system file picker, which needs none).
+
+Sleep sounds play while MoonRise is on screen (as it is in Sleep Mode). If the app is sent to the background, Android may stop the sound after a while, because keeping it alive needs a foreground service with a notification and extra permissions, which the no-permissions design avoids.
 
 ## Layout
 
 | Folder | What's in it |
 |---|---|
-| `app/src/main/java/.../core` | Pure Kotlin, no Android imports: schedule and stages, wake-time rules, redraw timing, burn-in shift, battery receipt, moon/sun geometry, colours, synthesised chimes |
-| `app/src/main/java/.../platform` | Settings (SharedPreferences), session + persistence, battery tracking, window brightness/pinning, audio |
-| `app/src/main/java/.../ui` | Compose screens: parent home, sleep mode, padlock hold + PIN pad, screen pinning tip |
+| `app/src/main/java/.../core` | Pure Kotlin, no Android imports: schedule and stages, wake-time rules, redraw timing, burn-in shift, battery receipt, moon/sun geometry, colours, synthesised chimes, MIDI parser + synth, generated noise, sleep timer |
+| `app/src/main/java/.../platform` | Settings (SharedPreferences), session + persistence, battery tracking, window brightness/pinning, audio, sleep-sound player and file import |
+| `app/src/main/java/.../ui` | Compose screens: parent home, sleep mode, padlock hold + PIN pad, screen pinning tip, sleep sounds section and sound picker |
+| `app/src/main/res/raw` | The five lullaby MIDI files (about 15 KB, written by `tools/make_lullabies.py`; sources and licences in [`docs/SOUNDS.md`](../docs/SOUNDS.md)) |
 | `app/src/test` | JUnit tests mirroring `LogicTests/main.swift` |
 
 ## Getting an APK without Android Studio

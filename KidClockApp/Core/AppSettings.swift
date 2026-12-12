@@ -37,6 +37,11 @@ final class AppSettings: ObservableObject {
     @Published var strokeOpacity: Double { didSet { defaults.set(strokeOpacity, forKey: Keys.opacity) } }
     @Published var nightColor: NightColor { didSet { defaults.set(nightColor.rawValue, forKey: Keys.color) } }
     @Published var wakeSound: WakeSound { didSet { defaults.set(wakeSound.rawValue, forKey: Keys.sound) } }
+    /// Sleep sounds: what to play (see SoundChoice ids), the timer, volume, and whether it starts with Sleep Mode.
+    @Published var sleepSoundID: String { didSet { defaults.set(sleepSoundID, forKey: Keys.sleepSound) } }
+    @Published var sleepTimerMinutes: Int { didSet { defaults.set(sleepTimerMinutes, forKey: Keys.sleepTimer) } }
+    @Published var sleepVolume: Double { didSet { defaults.set(sleepVolume, forKey: Keys.sleepVolume) } }
+    @Published var soundWithSleepMode: Bool { didSet { defaults.set(soundWithSleepMode, forKey: Keys.soundWithSleep) } }
     @Published var pinEnabled: Bool { didSet { defaults.set(pinEnabled, forKey: Keys.pinEnabled) } }
     @Published var pin: String { didSet { defaults.set(pin, forKey: Keys.pin) } }
     @Published var efficientMornings: Int { didSet { defaults.set(efficientMornings, forKey: Keys.mornings) } }
@@ -52,6 +57,10 @@ final class AppSettings: ObservableObject {
         strokeOpacity = defaults.object(forKey: Keys.opacity) as? Double ?? 0.6
         nightColor = NightColor(rawValue: defaults.string(forKey: Keys.color) ?? "") ?? .amber
         wakeSound = WakeSound(rawValue: defaults.string(forKey: Keys.sound) ?? "") ?? .silent
+        sleepSoundID = defaults.string(forKey: Keys.sleepSound) ?? SoundCatalog.defaultChoice.id
+        sleepTimerMinutes = defaults.object(forKey: Keys.sleepTimer) as? Int ?? 15
+        sleepVolume = defaults.object(forKey: Keys.sleepVolume) as? Double ?? 0.5
+        soundWithSleepMode = defaults.object(forKey: Keys.soundWithSleep) as? Bool ?? false
         pinEnabled = defaults.object(forKey: Keys.pinEnabled) as? Bool ?? false
         pin = defaults.string(forKey: Keys.pin) ?? ""
         efficientMornings = defaults.object(forKey: Keys.mornings) as? Int ?? 0
@@ -67,6 +76,10 @@ final class AppSettings: ObservableObject {
         static let opacity = "strokeOpacity"
         static let color = "nightColor"
         static let sound = "wakeSound"
+        static let sleepSound = "sleepSoundID"
+        static let sleepTimer = "sleepTimerMinutes"
+        static let sleepVolume = "sleepVolume"
+        static let soundWithSleep = "soundWithSleepMode"
         static let pinEnabled = "pinEnabled"
         static let pin = "parentPIN"
         static let mornings = "efficientMornings"

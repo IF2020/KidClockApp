@@ -18,8 +18,6 @@ android {
         targetSdk = 36
         versionCode = (System.getenv("MOONRISE_VERSION_CODE") ?: "1").toInt()
         versionName = "1.0.0"
-        // Keep the download tiny: English only, no unused library translations.
-        resourceConfigurations += listOf("en")
     }
 
     signingConfigs {
@@ -50,6 +48,11 @@ android {
     buildFeatures {
         compose = true
         buildConfig = false
+    }
+
+    // Keep the download tiny: English only, no unused library translations.
+    androidResources {
+        localeFilters += listOf("en")
     }
 
     packaging {

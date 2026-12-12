@@ -42,8 +42,11 @@ The scheduling, star countdown, burn-in and battery receipt logic is Foundation-
 swiftc -o /tmp/logic KidClockApp/Core/SleepSchedule.swift KidClockApp/Core/BatteryReceipt.swift LogicTests/main.swift && /tmp/logic
 ```
 
+## Android
+
+The Android version (Kotlin + Jetpack Compose) lives in [`android/`](android/README.md). GitHub Actions builds a downloadable APK for every pull request.
+
 ## Not built yet
 
 - 7-day trial → £3.99 lifetime unlock (needs the product set up in App Store Connect first; StoreKit 2 would slot into the parent screen).
-- Android (Kotlin + Jetpack Compose) version.
 - App Store screenshots and metadata from the marketing plan.

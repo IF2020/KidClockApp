@@ -46,6 +46,11 @@ final class AppSettings: ObservableObject {
     @Published var pin: String { didSet { defaults.set(pin, forKey: Keys.pin) } }
     @Published var efficientMornings: Int { didSet { defaults.set(efficientMornings, forKey: Keys.mornings) } }
     @Published var reviewRequested: Bool { didSet { defaults.set(reviewRequested, forKey: Keys.reviewed) } }
+    /// Which look the app uses (Classic, Storybook, Dial, Sky Journey, Sleepy Buddy, Learn the Clock).
+    @Published var designStyle: DesignStyle { didSet { defaults.set(designStyle.rawValue, forKey: Keys.style) } }
+    /// Sleepy Buddy's bedtime routine: the steps ticked off, and the evening they belong to.
+    @Published var routineDone: [String] { didSet { defaults.set(routineDone, forKey: Keys.routineDone) } }
+    @Published var routineDay: String { didSet { defaults.set(routineDay, forKey: Keys.routineDay) } }
 
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
@@ -65,6 +70,23 @@ final class AppSettings: ObservableObject {
         pin = defaults.string(forKey: Keys.pin) ?? ""
         efficientMornings = defaults.object(forKey: Keys.mornings) as? Int ?? 0
         reviewRequested = defaults.object(forKey: Keys.reviewed) as? Bool ?? false
+        designStyle = DesignStyle(rawValue: defaults.string(forKey: Keys.style) ?? "") ?? .classic
+        if let shot = ScreenshotScene.style { designStyle = shot }
+        routineDone = defaults.stringArray(forKey: Keys.routineDone) ?? []
+        routineDay = defaults.string(forKey: Keys.routineDay) ?? ""
+    }
+
+    /// The wake time that applies to the next morning: the weekend time on Friday and Saturday
+    /// nights, the weekday time otherwise. Setting it changes whichever of the two applies.
+    var tonightWakeMinutes: Int {
+        get { tonightIsWeekend ? weekendWakeMinutes : weekdayWakeMinutes }
+        set {
+            if tonightIsWeekend { weekendWakeMinutes = newValue } else { weekdayWakeMinutes = newValue }
+        }
+    }
+
+    var tonightIsWeekend: Bool {
+        WakeCalculator.nextWakeIsWeekend(after: Date(), weekdayMinutes: weekdayWakeMinutes, weekendMinutes: weekendWakeMinutes)
     }
 
     private enum Keys {
@@ -84,5 +106,8 @@ final class AppSettings: ObservableObject {
         static let pin = "parentPIN"
         static let mornings = "efficientMornings"
         static let reviewed = "reviewRequested"
+        static let style = "designStyle"
+        static let routineDone = "routineDone"
+        static let routineDay = "routineDay"
     }
 }

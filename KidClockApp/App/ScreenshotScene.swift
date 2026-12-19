@@ -14,6 +14,15 @@ enum ScreenshotScene: String {
         #endif
     }
 
+    /// Debug builds only: `-MRStyle dial` opens the app in that look without saving it.
+    static var style: DesignStyle? {
+        #if DEBUG
+        return UserDefaults.standard.string(forKey: "MRStyle").flatMap(DesignStyle.init(rawValue:))
+        #else
+        return nil
+        #endif
+    }
+
     /// A fixed point in a night for the child-facing scenes.
     func schedule(now: Date = Date()) -> SleepSchedule? {
         let h: TimeInterval = 3600

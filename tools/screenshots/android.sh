@@ -3,7 +3,10 @@
 set -euo pipefail
 APK="$1"; OUT="${2:-screenshots/android}"; PREFIX="${3:-phone}"
 mkdir -p "$OUT"
-SCENES="home sounds picker display night warmup morph sun"
+SCENES="${SCENES-home sounds picker display night warmup morph sun}"
+# Looks to capture as well (see DesignStyle), each with its home, night, warm-up and sun screens.
+STYLES="${STYLES-storybook dial sky buddy clock}"
+STYLE_SCENES="home night warmup sun"
 
 adb install -r "$APK"
 # Clean status bar: demo mode with a fixed clock and full battery.
@@ -22,5 +25,13 @@ for s in $SCENES; do
   adb shell am start -W -n com.kidclock.moonrise/.MainActivity --es scene "$s"
   sleep 6
   adb exec-out screencap -p > "$OUT/$PREFIX-$s.png"
+done
+for st in $STYLES; do
+  for s in $STYLE_SCENES; do
+    adb shell am force-stop com.kidclock.moonrise
+    adb shell am start -W -n com.kidclock.moonrise/.MainActivity --es scene "$s" --es style "$st"
+    sleep 5
+    adb exec-out screencap -p > "$OUT/$PREFIX-$st-$s.png"
+  done
 done
 ls -la "$OUT"

@@ -5,7 +5,7 @@ name: Screenshots
 on:
   workflow_dispatch:
   push:
-    branches: ["claude/project-thread-3em2w8"]
+    branches: ["claude/project-thread-3em2w8", "claude/project-thread-f6azo0"]
     paths-ignore: ["screenshots/**"]
 
 permissions:

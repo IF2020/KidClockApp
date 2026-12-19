@@ -10,13 +10,13 @@ struct KidClockApp: App {
             RootView()
                 .environmentObject(settings)
                 .environmentObject(session)
-                .preferredColorScheme(.dark)
         }
     }
 }
 
 struct RootView: View {
     @EnvironmentObject private var session: SessionController
+    @EnvironmentObject private var settings: AppSettings
 
     var body: some View {
         ZStack {
@@ -35,5 +35,7 @@ struct RootView: View {
             }
         }
         .animation(.easeInOut(duration: 0.4), value: session.isActive)
+        // Storybook, Sky Journey and Learn the Clock use a light parent screen; Sleep Mode is always dark.
+        .preferredColorScheme(settings.designStyle.lightParentScreen && !session.isActive ? .light : .dark)
     }
 }

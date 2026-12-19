@@ -10,16 +10,22 @@ struct SleepModeView: View {
     @State private var playedWake = false
 
     var body: some View {
-        TimelineView(SleepTimeline(schedule: schedule, coarseInterval: settings.showDigits ? 60 : 300)) { context in
+        let minuteTicks = settings.showDigits || settings.designStyle.needsMinuteRedraws
+        TimelineView(SleepTimeline(schedule: schedule, coarseInterval: minuteTicks ? 60 : 300)) { context in
             let state = schedule.state(at: context.date)
             let shift = BurnInShift.offset(at: context.date)
             ZStack {
-                SkyView(state: state,
-                        nightColor: settings.nightColor,
-                        strokeOpacity: schedule.kind == .demo ? max(settings.strokeOpacity, 0.8) : settings.strokeOpacity,
-                        starsEnabled: settings.starsEnabled,
-                        starCount: settings.starCount,
-                        burnInOffset: CGSize(width: shift.x, height: shift.y))
+                StyledSkyView(style: settings.designStyle,
+                              input: SceneInput(state: state,
+                                                progress: schedule.progress(at: context.date),
+                                                now: context.date,
+                                                wake: schedule.wake,
+                                                warmupStart: schedule.warmupStart,
+                                                nightColor: settings.nightColor,
+                                                dim: schedule.kind == .demo ? max(settings.strokeOpacity, 0.8) : settings.strokeOpacity,
+                                                starsEnabled: settings.starsEnabled,
+                                                starCount: settings.starCount,
+                                                burnIn: CGSize(width: shift.x, height: shift.y)))
 
                 if settings.showDigits && schedule.kind != .demo {
                     CornerClock(date: context.date,

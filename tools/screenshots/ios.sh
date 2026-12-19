@@ -3,7 +3,10 @@
 set -euo pipefail
 OUT="${1:-screenshots/ios}"
 mkdir -p "$OUT"
-SCENES="home sounds picker display night warmup morph sun"
+SCENES="${SCENES-home sounds picker display night warmup morph sun}"
+# Looks to capture as well (see DesignStyle), each with its home, night, warm-up and sun screens.
+STYLES="${STYLES-storybook dial sky buddy clock}"
+STYLE_SCENES="home night warmup sun"
 
 xcodebuild build -project KidClockApp.xcodeproj -scheme KidClockApp -configuration Debug \
   -destination 'generic/platform=iOS Simulator' -derivedDataPath build/ios CODE_SIGNING_ALLOWED=NO -quiet
@@ -32,6 +35,14 @@ for k in reversed(ios):
     xcrun simctl launch "$udid" com.kidclock.moonrise -MRScene "$s"
     sleep 6
     xcrun simctl io "$udid" screenshot "$OUT/$2-$s.png"
+  done
+  for st in $STYLES; do
+    for s in $STYLE_SCENES; do
+      xcrun simctl terminate "$udid" com.kidclock.moonrise 2>/dev/null || true
+      xcrun simctl launch "$udid" com.kidclock.moonrise -MRScene "$s" -MRStyle "$st"
+      sleep 5
+      xcrun simctl io "$udid" screenshot "$OUT/$2-$st-$s.png"
+    done
   done
   xcrun simctl shutdown "$udid" || true
 }

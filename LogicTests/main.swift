@@ -1,7 +1,7 @@
 // Foundation-only checks for the sleep-trainer logic. Runs on macOS or Linux:
 //   swiftc -O -o /tmp/logic KidClockApp/Core/SleepSchedule.swift KidClockApp/Core/BatteryReceipt.swift \
 //     KidClockApp/Core/MidiSynth.swift KidClockApp/Core/NoiseSynth.swift KidClockApp/Core/SleepTimer.swift \
-//     KidClockApp/Core/SoundCatalog.swift LogicTests/main.swift && /tmp/logic   (run from the repository root)
+//     KidClockApp/Core/SoundCatalog.swift KidClockApp/Core/DesignStyle.swift LogicTests/main.swift && /tmp/logic   (run from the repository root)
 import Foundation
 
 var failures = 0
@@ -163,5 +163,19 @@ for c in [SoundChoice.lullaby("bach_prelude"), .noise(.ocean), .file("My song: v
 check(SoundChoice(id: "noise:nope") == nil && SoundChoice(id: "junk") == nil, "bad ids rejected")
 check(SoundCatalog.uniqueName(for: "Song.mp3", existing: ["Song.mp3", "Song 2.mp3"]) == "Song 3.mp3", "unique import names")
 check(SoundCatalog.isMidi("a.MID") && !SoundCatalog.isMidi("a.mp3"), "MIDI detected by extension")
+
+// Design styles: dial and clock angles round-trip to wake times.
+check(ClockMath.dial24Angle(minutes: 6 * 60) == 90, "06:00 is a quarter of the 24 h dial")
+check(ClockMath.minutes(dial24Angle: 101.25) == 6 * 60 + 45, "dial angle back to 06:45")
+check(ClockMath.minutes(dial24Angle: -90) == 18 * 60, "negative dial angles wrap")
+check(ClockMath.clock12Angle(minutes: 7 * 60) == 210, "7 o'clock is 210 degrees")
+check(ClockMath.morningMinutes(clock12Angle: 210) == 7 * 60, "clock angle back to 07:00")
+check(ClockMath.morningMinutes(clock12Angle: 359.9) == 0, "near 12 wraps to midnight")
+check(abs(ClockMath.angle(dx: 1, dy: 0) - 90) < 1e-9 && abs(ClockMath.angle(dx: 0, dy: 1) - 180) < 1e-9, "angle from top, clockwise")
+check(ClockMath.clampMorning(2 * 60) == 4 * 60 && ClockMath.clampMorning(12 * 60) == 11 * 60, "wake kept in the morning")
+check(abs(night.progress(at: start.addingTimeInterval(night.duration / 4)) - 0.25) < 1e-9, "night progress")
+check(WakeCalculator.nextWakeIsWeekend(after: fri, weekdayMinutes: 405, weekendMinutes: 435, calendar: cal), "Friday night edits the weekend time")
+check(!WakeCalculator.nextWakeIsWeekend(after: sun, weekdayMinutes: 405, weekendMinutes: 435, calendar: cal), "Sunday night edits the weekday time")
+check(DesignStyle(rawValue: "dial") == .dial && DesignStyle.allCases.count == 6, "six looks")
 
 if failures == 0 { print("All logic checks passed") } else { print("\(failures) check(s) failed"); exit(1) }

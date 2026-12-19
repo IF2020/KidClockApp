@@ -2,6 +2,7 @@ package com.kidclock.moonrise
 
 import android.app.Activity
 import android.content.pm.ApplicationInfo
+import com.kidclock.moonrise.core.DesignStyle
 import com.kidclock.moonrise.core.SleepSchedule
 
 /**
@@ -28,11 +29,16 @@ enum class ScreenshotScene {
         var current: ScreenshotScene? = null
             private set
 
+        /** `--es style dial` opens the app in that look. */
+        var style: DesignStyle? = null
+            private set
+
         fun readFrom(activity: Activity) {
             val debuggable = activity.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0
             val name = activity.intent?.getStringExtra("scene") ?: return
             if (!debuggable) return
             current = entries.firstOrNull { it.name.equals(name, ignoreCase = true) }
+            style = DesignStyle.fromName(activity.intent?.getStringExtra("style"))
         }
     }
 }

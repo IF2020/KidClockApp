@@ -147,4 +147,22 @@ class LogicTest {
             assertTrue(wave.all { abs(it) <= 1f })
         }
     }
+
+    @Test fun designStyleClockMath() {
+        assertEquals(90.0, ClockMath.dial24Angle(6 * 60), 1e-9)
+        assertEquals(6 * 60 + 45, ClockMath.minutesForDial24(101.25))
+        assertEquals(18 * 60, ClockMath.minutesForDial24(-90.0))
+        assertEquals(210.0, ClockMath.clock12Angle(7 * 60), 1e-9)
+        assertEquals(7 * 60, ClockMath.morningMinutesForClock12(210.0))
+        assertEquals(0, ClockMath.morningMinutesForClock12(359.9))
+        assertEquals(90.0, ClockMath.angle(1.0, 0.0), 1e-9)
+        assertEquals(180.0, ClockMath.angle(0.0, 1.0), 1e-9)
+        assertEquals(4 * 60, ClockMath.clampMorning(2 * 60))
+        assertEquals(11 * 60, ClockMath.clampMorning(12 * 60))
+        assertEquals(0.25, night.progress(start + night.duration / 4), 1e-9)
+        assertTrue(WakeCalculator.nextWakeIsWeekend(date(2026, 12, 11, 19, 30), weekday, weekend, london))
+        assertFalse(WakeCalculator.nextWakeIsWeekend(date(2026, 12, 13, 19, 30), weekday, weekend, london))
+        assertEquals(DesignStyle.DIAL, DesignStyle.fromName("dial"))
+        assertEquals(6, DesignStyle.entries.size)
+    }
 }

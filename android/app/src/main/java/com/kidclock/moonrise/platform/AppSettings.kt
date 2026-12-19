@@ -2,7 +2,10 @@ package com.kidclock.moonrise.platform
 
 import android.content.SharedPreferences
 import androidx.compose.runtime.mutableStateOf
+import com.kidclock.moonrise.core.DesignStyle
 import com.kidclock.moonrise.core.NightColor
+import com.kidclock.moonrise.core.WakeCalculator
+import com.kidclock.moonrise.core.nextWakeIsWeekend
 import com.kidclock.moonrise.core.SoundCatalog
 import com.kidclock.moonrise.core.WakeSound
 import kotlin.properties.ReadWriteProperty
@@ -30,6 +33,22 @@ class AppSettings(private val prefs: SharedPreferences) {
     var pinScreen by boolPref("pinScreen", false)
     var efficientMornings by intPref("efficientMornings", 0)
     var reviewRequested by boolPref("reviewRequested", false)
+    /** Which look the app uses (Classic, Storybook, Dial, Sky Journey, Sleepy Buddy, Learn the Clock). */
+    var designStyle by enumPref("designStyle", DesignStyle.CLASSIC)
+    /** Sleepy Buddy's bedtime routine: the steps ticked off (joined with "|"), and the evening they belong to. */
+    var routineDone by stringPref("routineDone", "")
+    var routineDay by stringPref("routineDay", "")
+
+    /** True when the next wake-up is a Saturday or Sunday morning. */
+    val tonightIsWeekend: Boolean
+        get() = WakeCalculator.nextWakeIsWeekend(System.currentTimeMillis(), weekdayWakeMinutes, weekendWakeMinutes)
+
+    /** The wake time for the next morning; setting it changes the weekday or weekend time, whichever applies. */
+    var tonightWakeMinutes: Int
+        get() = if (tonightIsWeekend) weekendWakeMinutes else weekdayWakeMinutes
+        set(value) {
+            if (tonightIsWeekend) weekendWakeMinutes = value else weekdayWakeMinutes = value
+        }
 
     private fun <T> pref(key: String, read: (SharedPreferences) -> T, write: SharedPreferences.Editor.(T) -> Unit) =
         object : ReadWriteProperty<Any?, T> {

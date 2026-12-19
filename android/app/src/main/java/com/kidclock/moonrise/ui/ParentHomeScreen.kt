@@ -58,6 +58,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import com.kidclock.moonrise.core.BatteryReceipt
+import com.kidclock.moonrise.core.DesignStyle
 import com.kidclock.moonrise.core.NightColor
 import com.kidclock.moonrise.core.NightStage
 import com.kidclock.moonrise.core.NightState
@@ -90,8 +91,8 @@ fun ParentHomeScreen(settings: AppSettings, session: SessionController, requestR
     val scene = ScreenshotScene.current
     val listState = rememberLazyListState(
         initialFirstVisibleItemIndex = when (scene) {
-            ScreenshotScene.SOUNDS, ScreenshotScene.PICKER -> 3
-            ScreenshotScene.DISPLAY -> 5
+            ScreenshotScene.SOUNDS, ScreenshotScene.PICKER -> 4
+            ScreenshotScene.DISPLAY -> 6
             else -> 0
         },
     )
@@ -100,6 +101,11 @@ fun ParentHomeScreen(settings: AppSettings, session: SessionController, requestR
             val choice = SoundChoice.fromId(settings.sleepSoundId) ?: SoundCatalog.defaultChoice
             SoundPlayer.play(choice, settings.sleepTimerMinutes, settings.sleepVolume)
         }
+    }
+
+    val startNight: () -> Unit = {
+        session.startNight(settings)
+        SoundPlayer.startForSleepMode(settings)
     }
 
     LazyColumn(
@@ -133,22 +139,39 @@ fun ParentHomeScreen(settings: AppSettings, session: SessionController, requestR
         }
 
         item {
-            Section("Tonight", footer = "The demo shows Moon → Stars → Sunshine so you can explain the rule: stay in bed while the moon is sleeping; when the sun wakes up, you can get up.") {
-                Button(
-                    onClick = {
-                        session.startNight(settings)
-                        SoundPlayer.startForSleepMode(settings)
-                    },
-                    modifier = Modifier.fillMaxWidth(),
-                    contentPadding = PaddingValues(16.dp),
-                ) {
-                    Column(Modifier.fillMaxWidth()) {
-                        Text("Start Sleep Mode", style = MaterialTheme.typography.titleMedium)
-                        Text(nextWakeText(settings, is24), style = MaterialTheme.typography.bodyMedium)
+            if (settings.designStyle == DesignStyle.CLASSIC) {
+                Section("Tonight", footer = "The demo shows Moon → Stars → Sunshine so you can explain the rule: stay in bed while the moon is sleeping; when the sun wakes up, you can get up.") {
+                    Button(
+                        onClick = startNight,
+                        modifier = Modifier.fillMaxWidth(),
+                        contentPadding = PaddingValues(16.dp),
+                    ) {
+                        Column(Modifier.fillMaxWidth()) {
+                            Text("Start Sleep Mode", style = MaterialTheme.typography.titleMedium)
+                            Text(nextWakeText(settings, is24), style = MaterialTheme.typography.bodyMedium)
+                        }
+                    }
+                    OutlinedButton(onClick = { session.startDemo() }, modifier = Modifier.fillMaxWidth()) {
+                        Text("10-Second Bedtime Demo")
                     }
                 }
-                OutlinedButton(onClick = { session.startDemo() }, modifier = Modifier.fillMaxWidth()) {
-                    Text("10-Second Bedtime Demo")
+            } else {
+                Column(Modifier.widthIn(max = 640.dp).fillMaxWidth()) {
+                    Text(
+                        "TONIGHT",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(start = 4.dp, bottom = 6.dp),
+                    )
+                    TonightCard(settings.designStyle, settings, is24, onStart = startNight, onDemo = { session.startDemo() })
+                }
+            }
+        }
+
+        item {
+            Section("Look", footer = settings.designStyle.blurb) {
+                for (style in DesignStyle.entries) {
+                    RadioRow(style.label, settings.designStyle == style) { settings.designStyle = style }
                 }
             }
         }
@@ -198,12 +221,20 @@ fun ParentHomeScreen(settings: AppSettings, session: SessionController, requestR
                 }
                 Text("Moon brightness: ${(settings.strokeOpacity * 100).roundToInt()}%")
                 Slider(value = settings.strokeOpacity, onValueChange = { settings.strokeOpacity = it }, valueRange = 0.01f..1f)
-                SkyCanvas(
-                    state = NightState(NightStage.DEEP_NIGHT, 0.7, 0.0, 0.0),
-                    nightColor = settings.nightColor,
-                    strokeOpacity = settings.strokeOpacity,
-                    starsEnabled = settings.starsEnabled,
-                    starCount = settings.starCount,
+                val previewNow = System.currentTimeMillis()
+                StyledSky(
+                    style = settings.designStyle,
+                    input = SceneInput(
+                        state = NightState(NightStage.DEEP_NIGHT, 0.7, 0.0, 0.0),
+                        progress = 0.3,
+                        now = previewNow,
+                        wake = previewNow + 8 * 3_600_000L,
+                        warmupStart = previewNow + 15 * 1_800_000L,
+                        nightColor = settings.nightColor,
+                        dim = settings.strokeOpacity,
+                        starsEnabled = settings.starsEnabled,
+                        starCount = settings.starCount,
+                    ),
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(180.dp)
@@ -329,7 +360,7 @@ internal fun ValueRow(label: String, value: String, onClick: () -> Unit) {
             .padding(vertical = 8.dp),
     ) {
         Text(label, Modifier.weight(1f))
-        Text(value, color = Gold)
+        Text(value, color = MaterialTheme.colorScheme.primary)
     }
 }
 

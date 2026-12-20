@@ -122,6 +122,15 @@ func drawSun(_ ctx: GraphicsContext, center c: CGPoint, r: CGFloat, fill: Color,
     drawFace(ctx, center: c, r: r, awake: true, color: line)
 }
 
+/// A point on a quadratic Bézier curve.
+func bezierPoint(_ p0: CGPoint, _ c: CGPoint, _ p2: CGPoint, _ t: CGFloat) -> CGPoint {
+    let mt: CGFloat = 1 - t
+    let a: CGFloat = mt * mt, b: CGFloat = 2 * mt * t, d: CGFloat = t * t
+    let x: CGFloat = a * p0.x + b * c.x + d * p2.x
+    let y: CGFloat = a * p0.y + b * c.y + d * p2.y
+    return CGPoint(x: x, y: y)
+}
+
 /// A five-point star (stickers, rewards).
 func starPath(_ c: CGPoint, _ r: CGFloat) -> Path {
     var p = Path()
@@ -344,20 +353,21 @@ struct SkyJourneyScene: View {
                 path.addQuadCurve(to: p2, control: ctl)
                 night.stroke(path, with: .color(input.ink.opacity(0.45)), style: StrokeStyle(lineWidth: 2, lineCap: .round, dash: [1, 10]))
                 // Where the moon is: how far through the night we are (it reaches the far hill as the warm-up starts).
-                let t = CGFloat(clamp01(1 - input.state.starsRemaining))
-                let mt = 1 - t
-                var moon = CGPoint(x: mt * mt * p0.x + 2 * mt * t * ctl.x + t * t * p2.x,
-                                   y: mt * mt * p0.y + 2 * mt * t * ctl.y + t * t * p2.y)
-                moon.y += CGFloat(warmth) * u * 0.12
+                let t: CGFloat = CGFloat(clamp01(1 - input.state.starsRemaining))
+                var moon = bezierPoint(p0, ctl, p2, t)
+                let sink: CGFloat = CGFloat(warmth) * u * 0.12
+                moon.y += sink
                 fillCrescent(night, center: moon, r: u * 0.075, color: hexColor(0xF2C55C))
             }
 
             if warmth > 0 {
                 var sun = ctx
                 sun.opacity = max(day, warmth * 0.35 * a)
-                let y = h * 0.74 - CGFloat(day) * h * 0.32
-                drawSun(sun, center: CGPoint(x: w * 0.5, y: y), r: u * 0.15,
-                        fill: hexColor(0xF6A623), ray: hexColor(0xF6A623).opacity(day), line: hexColor(0x5B3304), rays: day > 0.2)
+                let rise: CGFloat = CGFloat(day) * h * 0.32
+                let sunCenter = CGPoint(x: w * 0.5, y: h * 0.74 - rise)
+                let rayColor: Color = hexColor(0xF6A623).opacity(day)
+                drawSun(sun, center: sunCenter, r: u * 0.15,
+                        fill: hexColor(0xF6A623), ray: rayColor, line: hexColor(0x5B3304), rays: day > 0.2)
             }
 
             var back = Path()

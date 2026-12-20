@@ -38,6 +38,7 @@ import com.kidclock.moonrise.core.SessionKind
 import com.kidclock.moonrise.core.SkyPalette
 import com.kidclock.moonrise.core.SleepSchedule
 import com.kidclock.moonrise.core.SleepTimeline
+import com.kidclock.moonrise.core.progress
 import com.kidclock.moonrise.platform.AppSettings
 import com.kidclock.moonrise.platform.ChimePlayer
 import com.kidclock.moonrise.platform.SoundPlayer
@@ -78,7 +79,7 @@ fun SleepModeScreen(schedule: SleepSchedule, settings: AppSettings, session: Ses
     // The overnight redraw schedule: a frame every 5 minutes (1 minute with corner digits),
     // 30 fps only during the final sunrise morph. Nothing at all is drawn in between.
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
-    val coarse = if (settings.showDigits) 60_000L else 300_000L
+    val coarse = if (settings.showDigits || settings.designStyle.needsMinuteRedraws) 60_000L else 300_000L
     LaunchedEffect(schedule, coarse, resumeTick) {
         now = System.currentTimeMillis()
         while (true) {
@@ -120,15 +121,22 @@ fun SleepModeScreen(schedule: SleepSchedule, settings: AppSettings, session: Ses
                 }
             },
     ) {
-        SkyCanvas(
-            state = state,
-            nightColor = settings.nightColor,
-            strokeOpacity = if (isDemo) max(settings.strokeOpacity, 0.8f) else settings.strokeOpacity,
-            starsEnabled = settings.starsEnabled,
-            starCount = settings.starCount,
+        StyledSky(
+            style = settings.designStyle,
+            input = SceneInput(
+                state = state,
+                progress = schedule.progress(now),
+                now = now,
+                wake = schedule.wake,
+                warmupStart = schedule.warmupStart,
+                nightColor = settings.nightColor,
+                dim = if (isDemo) max(settings.strokeOpacity, 0.8f) else settings.strokeOpacity,
+                starsEnabled = settings.starsEnabled,
+                starCount = settings.starCount,
+                burnInX = sx.dp,
+                burnInY = sy.dp,
+            ),
             modifier = Modifier.fillMaxSize(),
-            burnInX = sx.dp,
-            burnInY = sy.dp,
         )
 
         if (settings.showDigits && !isDemo) {

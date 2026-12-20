@@ -18,7 +18,7 @@ jobs:
         run: |
           swiftc -O -o /tmp/logic KidClockApp/Core/SleepSchedule.swift KidClockApp/Core/BatteryReceipt.swift \
             KidClockApp/Core/MidiSynth.swift KidClockApp/Core/NoiseSynth.swift KidClockApp/Core/SleepTimer.swift \
-            KidClockApp/Core/SoundCatalog.swift LogicTests/main.swift
+            KidClockApp/Core/SoundCatalog.swift KidClockApp/Core/DesignStyle.swift LogicTests/main.swift
           /tmp/logic
 
       - name: Build app for iOS Simulator

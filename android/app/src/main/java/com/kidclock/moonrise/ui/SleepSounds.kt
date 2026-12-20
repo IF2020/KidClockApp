@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import com.kidclock.moonrise.ScreenshotScene
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -52,7 +53,7 @@ private val SoundGold = Color(0xFFFFB800)
 /** The "Sleep sounds" section on the parent screen: choose a sound, play/stop, sleep timer, volume. */
 @Composable
 fun SleepSoundsSection(settings: AppSettings) {
-    var picking by remember { mutableStateOf(false) }
+    var picking by remember { mutableStateOf(ScreenshotScene.current == ScreenshotScene.PICKER) }
     val choice = SoundChoice.fromId(settings.sleepSoundId) ?: SoundCatalog.defaultChoice
     val player = SoundPlayer
 

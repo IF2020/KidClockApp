@@ -15,6 +15,10 @@ final class SessionController: ObservableObject {
 
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
+        if let scene = ScreenshotScene.current {
+            schedule = scene.schedule()
+            return
+        }
         restore()
     }
 

@@ -26,6 +26,12 @@ class SessionController(context: Context, private val prefs: SharedPreferences) 
 
     // Starting
 
+    /** Debug screenshot runs only (see ScreenshotScene): show a moment of a night without recording it. */
+    fun showForScreenshot(s: SleepSchedule) {
+        receipt = null
+        schedule = s
+    }
+
     fun startNight(settings: AppSettings, now: Long = System.currentTimeMillis()) {
         val wake = WakeCalculator.nextWake(now, settings.weekdayWakeMinutes, settings.weekendWakeMinutes)
         begin(SleepSchedule.night(now, wake))

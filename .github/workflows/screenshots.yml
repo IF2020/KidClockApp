@@ -1,0 +1,63 @@
+name: Screenshots
+
+# Opens the debug build straight into each screen (see ScreenshotScene) and commits the
+# captures to screenshots/ on the same branch.
+on:
+  workflow_dispatch:
+  push:
+    branches: ["claude/project-thread-3em2w8", "claude/project-thread-f6azo0"]
+    paths-ignore: ["screenshots/**"]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: screenshots-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  ios:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - run: tools/screenshots/ios.sh screenshots/ios
+      - name: Commit screenshots
+        run: tools/screenshots/commit.sh screenshots/ios "iOS screenshots"
+
+  android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Build debug APK
+        working-directory: android
+        run: ./gradlew --no-daemon assembleDebug
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Phone screenshots
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_7_pro
+          disable-animations: true
+          script: tools/screenshots/android.sh android/app/build/outputs/apk/debug/app-debug.apk screenshots/android phone
+      - name: Tablet screenshots
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_tablet
+          disable-animations: true
+          script: tools/screenshots/android.sh android/app/build/outputs/apk/debug/app-debug.apk screenshots/android tablet
+      - name: Commit screenshots
+        run: tools/screenshots/commit.sh screenshots/android "Android screenshots"

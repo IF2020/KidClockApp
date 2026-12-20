@@ -40,6 +40,12 @@ func clockText(_ minutes: Int) -> String {
     return d.formatted(date: .omitted, time: .shortened)
 }
 
+/// Minutes after midnight without AM/PM, e.g. "7:15", for tight spaces.
+func shortClockText(_ minutes: Int) -> String {
+    let d = Calendar.current.date(bySettingHour: minutes / 60, minute: minutes % 60, second: 0, of: Date()) ?? Date()
+    return d.formatted(.dateTime.hour(.defaultDigits(amPM: .omitted)).minute())
+}
+
 /// The "Tonight" card at the top of the parent screen, drawn in the chosen look.
 struct TonightCard: View {
     let style: DesignStyle
@@ -271,8 +277,7 @@ private struct SkyCard: View {
                     let day = item.element
                     VStack(spacing: 2) {
                         Text(day).font(.caption2).foregroundStyle(.secondary)
-                        Text(clockText(i >= 5 ? settings.weekendWakeMinutes : settings.weekdayWakeMinutes)
-                                .replacingOccurrences(of: " AM", with: "").replacingOccurrences(of: " am", with: ""))
+                        Text(shortClockText(i >= 5 ? settings.weekendWakeMinutes : settings.weekdayWakeMinutes))
                             .font(.caption.weight(.bold))
                             .foregroundStyle(i >= 5 ? hexColor(0xB96A0A) : navy)
                             .minimumScaleFactor(0.7).lineLimit(1)

@@ -391,7 +391,9 @@ private fun DrawScope.drawBuddy(input: SceneInput, measurer: TextMeasurer) {
         drawLine(hex(0x8FDCC0), Offset(c.x - s * 0.9f, c.y + s * 0.05f), Offset(c.x - s * 1.35f, c.y - s * 0.7f), strokeWidth = arm.width, cap = StrokeCap.Round, alpha = day)
         drawLine(hex(0x8FDCC0), Offset(c.x + s * 0.9f, c.y + s * 0.05f), Offset(c.x + s * 1.35f, c.y - s * 0.7f), strokeWidth = arm.width, cap = StrokeCap.Round, alpha = day)
     }
-    drawPip(c, s, mixHex(0x1F3A33, 0x8FDCC0, day), hex(0x2A1E5C), awake = day > 0.5f, alpha = a)
+    // Pre-dimmed colours rather than alpha, so the ears don't show through the body.
+    val bodyRgb = SkyPalette.mix(0x1F3A33, 0x8FDCC0, day.toDouble())
+    drawPip(c, s, rgbColor(SkyPalette.mix(0x000000, bodyRgb, a.toDouble())), rgbColor(SkyPalette.mix(0x000000, 0x2A1E5C, a.toDouble())), awake = day > 0.5f)
     if (day < 1) {
         val blanket = Path().apply {
             moveTo(c.x - s * 1.25f, c.y + s * 0.55f)

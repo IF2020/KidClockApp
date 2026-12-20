@@ -421,8 +421,6 @@ struct BuddyScene: View {
                 sun.fill(circlePath(CGPoint(x: w / 2, y: h * 0.17), u * (0.04 + 0.06 * CGFloat(warmth))), with: .color(hexColor(0xFFC94A)))
             }
 
-            var pip = ctx
-            pip.opacity = a
             if day < 1 {
                 var night = ctx
                 night.opacity = (1 - day) * a
@@ -437,7 +435,11 @@ struct BuddyScene: View {
                 p.move(to: CGPoint(x: c.x + s * 0.9, y: c.y + s * 0.05)); p.addLine(to: CGPoint(x: c.x + s * 1.35, y: c.y - s * 0.7))
                 arms.stroke(p, with: .color(hexColor(0x8FDCC0)), style: StrokeStyle(lineWidth: s * 0.28, lineCap: .round))
             }
-            drawPip(pip, center: c, s: s, body: mixColor(0x1F3A33, 0x8FDCC0, day), line: hexColor(0x2A1E5C), awake: day > 0.5)
+            // Pre-dimmed colours rather than opacity, so the ears don't show through the body.
+            let black = RGB(hex: 0x000000)
+            let bodyRGB = RGB(hex: 0x1F3A33).mixed(with: RGB(hex: 0x8FDCC0), day)
+            drawPip(ctx, center: c, s: s, body: black.mixed(with: bodyRGB, a).color,
+                    line: black.mixed(with: RGB(hex: 0x2A1E5C), a).color, awake: day > 0.5)
             if day < 1 {
                 var blanket = ctx
                 blanket.opacity = (1 - day) * a

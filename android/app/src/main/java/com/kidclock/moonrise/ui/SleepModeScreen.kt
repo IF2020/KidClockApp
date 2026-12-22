@@ -180,11 +180,8 @@ fun SleepModeScreen(schedule: SleepSchedule, settings: AppSettings, session: Ses
                 else session.stop(settings)
             },
             // Barely there at night; easy to find once the sun is up.
-            idleColor = when {
-                state.stage != NightStage.OK_TO_WAKE -> Color(0xFF1F1F1F)
-                brightMorning -> Color.Black.copy(alpha = 0.55f)
-                else -> Color(0xFF737373)
-            },
+            // Near-black already stands out on the bright mornings.
+            idleColor = if (state.stage == NightStage.OK_TO_WAKE && !brightMorning) Color(0xFF737373) else Color(0xFF1F1F1F),
             modifier = Modifier
                 .align(Alignment.BottomEnd)
                 .padding(24.dp),

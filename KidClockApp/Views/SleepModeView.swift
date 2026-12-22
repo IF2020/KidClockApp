@@ -76,8 +76,8 @@ struct SleepModeView: View {
 
     /// Barely there at night; easy to find once the sun is up.
     private var padlockColor: Color {
-        guard playedWake else { return Color(white: 0.12) }
-        return settings.designStyle.brightMorning ? Color.black.opacity(0.55) : Color(white: 0.45)
+        // Near-black already stands out on the bright mornings.
+        playedWake && !settings.designStyle.brightMorning ? Color(white: 0.45) : Color(white: 0.12)
     }
 
     @MainActor

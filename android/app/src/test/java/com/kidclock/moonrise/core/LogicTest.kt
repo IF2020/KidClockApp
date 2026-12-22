@@ -164,5 +164,6 @@ class LogicTest {
         assertFalse(WakeCalculator.nextWakeIsWeekend(date(2026, 12, 13, 19, 30), weekday, weekend, london))
         assertEquals(DesignStyle.DIAL, DesignStyle.fromName("dial"))
         assertEquals(6, DesignStyle.entries.size)
+        assertEquals(listOf(DesignStyle.CLASSIC, DesignStyle.DIAL), DesignStyle.entries.filter { !it.brightMorning })
     }
 }

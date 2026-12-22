@@ -61,11 +61,7 @@ func clockText(_ minutes: Int) -> String {
 
 /// Minutes after midnight without AM/PM, e.g. "7:15", for tight spaces.
 func shortClockText(_ minutes: Int) -> String {
-    let symbols = DateFormatter()
-    return clockText(minutes)
-        .replacingOccurrences(of: symbols.amSymbol, with: "", options: .caseInsensitive)
-        .replacingOccurrences(of: symbols.pmSymbol, with: "", options: .caseInsensitive)
-        .trimmingCharacters(in: .whitespaces)
+    clockText(minutes).filter { $0.isNumber || $0 == ":" || $0 == "." }
 }
 
 /// The "Tonight" card at the top of the parent screen, drawn in the chosen look.
@@ -351,7 +347,7 @@ private struct SkyCard: View {
                         Text(shortClockText(i >= 5 ? settings.weekendWakeMinutes : settings.weekdayWakeMinutes))
                             .font(.caption.weight(.bold))
                             .foregroundStyle(i >= 5 ? hexColor(0xB96A0A) : navy)
-                            .minimumScaleFactor(0.7).lineLimit(1)
+                            .lineLimit(1).fixedSize()
                     }
                     .frame(maxWidth: .infinity)
                 }

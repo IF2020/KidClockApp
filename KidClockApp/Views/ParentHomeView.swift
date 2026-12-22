@@ -141,8 +141,8 @@ struct ParentHomeView: View {
             StyledSkyView(style: style, input: previewInput)
                 .frame(height: 180)
                 .frame(maxWidth: .infinity)
-                .listRowInsets(EdgeInsets())
-                .listRowBackground(Color.black)
+                .clipShape(RoundedRectangle(cornerRadius: 12))
+                .padding(.vertical, 6)
         } header: {
             LookText("Display", style)
         }

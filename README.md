@@ -22,7 +22,10 @@ An offline "OK-to-Wake" toddler sleep trainer for iPhone and iPad, built in Swif
 | Morning battery receipt ("Sleep Cycle: 10h 15m • Battery used: 2% (Eco-OLED)") | `Core/BatteryReceipt.swift`, `SessionController` |
 | Review prompt after 3 efficient sun mornings (≤3% drain or plugged in) | `SessionController.stop` + `requestReview` |
 | Optional wake sounds (soft chime, bird chirps, gentle bells), silent by default | `Audio/ChimePlayer.swift` (synthesised on device, no audio files) |
-| 100% offline: no network code, no analytics, no permissions requested | — |
+| Sleep sounds: 5 public-domain classical lullabies (tiny MIDI files played by an on-device synth), white/pink/brown noise, rain, ocean waves, heartbeat | `Core/MidiSynth.swift`, `Core/NoiseSynth.swift`, `Audio/SoundPlayer.swift`, `Views/SleepSoundsView.swift`, sources and licences in [`docs/SOUNDS.md`](docs/SOUNDS.md) |
+| Import your own audio (MP3, M4A, WAV, AIFF, MIDI) from Files | `SoundPlayer.importFile` |
+| Sleep timer: off, 5, 10, 15, 30 or 60 minutes, fading out over the last 30 s; optional "play when Sleep Mode starts"; sound stops at wake time | `Core/SleepTimer.swift` |
+| 100% offline: no network code, no analytics, no permissions requested | — (background audio mode only, so a sleep sound keeps going if the screen locks: `Config/Info.plist`) |
 
 ## Running it
 
@@ -36,14 +39,19 @@ No Mac? The GitHub Actions workflow (`.github/workflows/ios.yml`) builds the app
 
 ## Logic checks
 
-The scheduling, star countdown, burn-in and battery receipt logic is Foundation-only and has a small check suite that runs on macOS or Linux:
+The scheduling, star countdown, burn-in, battery receipt, MIDI, noise and sleep timer logic is Foundation-only and has a small check suite that runs on macOS or Linux (from the repository root):
 
 ```sh
-swiftc -o /tmp/logic KidClockApp/Core/SleepSchedule.swift KidClockApp/Core/BatteryReceipt.swift LogicTests/main.swift && /tmp/logic
+swiftc -O -o /tmp/logic KidClockApp/Core/SleepSchedule.swift KidClockApp/Core/BatteryReceipt.swift \
+  KidClockApp/Core/MidiSynth.swift KidClockApp/Core/NoiseSynth.swift KidClockApp/Core/SleepTimer.swift \
+  KidClockApp/Core/SoundCatalog.swift LogicTests/main.swift && /tmp/logic
 ```
+
+## Android
+
+The Android version (Kotlin + Jetpack Compose) lives in [`android/`](android/README.md). GitHub Actions builds a downloadable APK for every pull request.
 
 ## Not built yet
 
 - 7-day trial → £3.99 lifetime unlock (needs the product set up in App Store Connect first; StoreKit 2 would slot into the parent screen).
-- Android (Kotlin + Jetpack Compose) version.
 - App Store screenshots and metadata from the marketing plan.

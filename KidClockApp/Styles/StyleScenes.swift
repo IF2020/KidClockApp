@@ -518,7 +518,8 @@ struct BuddyScene: View {
             if day > 0 {
                 var sticker = ctx
                 sticker.opacity = day
-                let sc = CGPoint(x: w / 2, y: h * 0.82)
+                // Clear of Pip on a tablet held sideways too.
+                let sc = CGPoint(x: w / 2, y: max(h * 0.82, c.y + s * 0.88 + u * 0.1))
                 sticker.fill(starPath(sc, u * 0.08), with: .color(hexColor(0xFFC94A)))
                 sticker.stroke(starPath(sc, u * 0.08), with: .color(hexColor(0x2A1E5C)), style: StrokeStyle(lineWidth: 3, lineJoin: .round))
             }

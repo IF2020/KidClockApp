@@ -17,6 +17,10 @@ adb shell am broadcast -a com.android.systemui.demo -e command battery -e level 
 adb shell am broadcast -a com.android.systemui.demo -e command network -e wifi show -e level 4
 adb shell am broadcast -a com.android.systemui.demo -e command notifications -e visible false
 adb shell cmd uimode night yes || true
+# A slow emulator can show "Pixel Launcher isn't responding" over the app: never show those, and close any already up.
+adb shell settings put global hide_error_dialogs 1
+adb shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS || true
+adb shell am force-stop com.google.android.apps.nexuslauncher || true
 # Skip the one-time "Viewing full screen" hint that covers the sleep screen.
 adb shell settings put secure immersive_mode_confirmations confirmed
 

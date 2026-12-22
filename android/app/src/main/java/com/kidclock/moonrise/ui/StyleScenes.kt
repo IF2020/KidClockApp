@@ -468,7 +468,8 @@ private fun DrawScope.drawBuddy(input: SceneInput, measurer: TextMeasurer) {
     drawPip(c, s, dimmed(bodyRgb), dimmed(SkyPalette.mix(0x2B4A42, 0x6CC4A6, day.toDouble())), dimmed(0x2A1E5C), awake = day > 0.5f)
     if (day < 1) drawBlanket(c, s, dimmed(0x211850), dimmed(0x3A2D78), alpha = 1 - day)
     if (day > 0) {
-        val star = starPath(Offset(w / 2, h * 0.82f), u * 0.08f)
+        // Clear of Pip on a tablet held sideways too.
+        val star = starPath(Offset(w / 2, max(h * 0.82f, c.y + s * 0.88f + u * 0.1f)), u * 0.08f)
         drawPath(star, hex(0xFFC94A), alpha = day)
         drawPath(star, hex(0x2A1E5C), alpha = day, style = Stroke(width = 3.dp.toPx(), join = StrokeJoin.Round))
     }

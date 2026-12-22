@@ -20,7 +20,7 @@ import kotlin.math.sqrt
  * second half, the circle grows sunshine rays.
  */
 object MoonSunGeometry {
-    const val SAMPLES = 240
+    const val SAMPLES = 720
 
     // Crescent: outer circle (radius 1, centre 0) minus inner circle (radius 0.85, centre +0.5),
     // then shifted right by 0.24 so the crescent sits visually centred.

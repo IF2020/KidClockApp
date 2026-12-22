@@ -1,5 +1,6 @@
 package com.kidclock.moonrise.ui
 
+import kotlin.math.max
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.runtime.Composable
@@ -60,14 +61,16 @@ fun SkyCanvas(
         val cx = size.width / 2
         val cy = size.height / 2
         fun p(x: Double, y: Double) = Offset(cx + x.toFloat() * r, cy + y.toFloat() * r)
-        val line = Stroke(width = 1.75.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
+        // Thin on a phone, and in proportion on a tablet so the moon doesn't turn into a hairline.
+        val width = max(1.75.dp.toPx(), min(size.width, size.height) * 0.0045f)
+        val line = Stroke(width = width, cap = StrokeCap.Round, join = StrokeJoin.Round)
 
         translate(burnInX.toPx(), burnInY.toPx()) {
             // Countdown stars: small four-point sparkles.
             val s = MoonSunGeometry.STAR_SIZE
             for ((x, y) in stars) {
-                drawLine(color, p(x, y - s), p(x, y + s), 1.25.dp.toPx(), StrokeCap.Round, alpha = alpha)
-                drawLine(color, p(x - s, y), p(x + s, y), 1.25.dp.toPx(), StrokeCap.Round, alpha = alpha)
+                drawLine(color, p(x, y - s), p(x, y + s), width * 0.72f, StrokeCap.Round, alpha = alpha)
+                drawLine(color, p(x - s, y), p(x + s, y), width * 0.72f, StrokeCap.Round, alpha = alpha)
             }
 
             val outline = Path()
@@ -79,6 +82,8 @@ fun SkyCanvas(
                 i += 2
             }
             outline.close()
+            // The sun fills in softly as it wakes, so it reads from across the room.
+            if (state.morph > 0) drawPath(outline, color, alpha = 0.22f * state.morph.toFloat())
             drawPath(outline, color, alpha = alpha, style = line)
 
             val facePath = Path()

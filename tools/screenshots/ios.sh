@@ -3,10 +3,10 @@
 set -euo pipefail
 OUT="${1:-screenshots/ios}"
 mkdir -p "$OUT"
-SCENES="${SCENES-home sounds picker display night warmup morph sun}"
+SCENES="${SCENES-home receipt sounds picker display night warmup morph sun}"
 # Looks to capture as well (see DesignStyle), each with its home, night, warm-up and sun screens.
 STYLES="${STYLES-storybook dial sky buddy clock}"
-STYLE_SCENES="home night warmup sun"
+STYLE_SCENES="home display night warmup sun demo"
 
 xcodebuild build -project KidClockApp.xcodeproj -scheme KidClockApp -configuration Debug \
   -destination 'generic/platform=iOS Simulator' -derivedDataPath build/ios CODE_SIGNING_ALLOWED=NO -quiet

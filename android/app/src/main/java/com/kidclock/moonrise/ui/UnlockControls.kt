@@ -1,5 +1,8 @@
 package com.kidclock.moonrise.ui
 
+import androidx.compose.foundation.layout.padding
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.draw.clip
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
@@ -48,7 +51,7 @@ import kotlinx.coroutines.launch
  * it's held so the parent knows to keep pressing.
  */
 @Composable
-fun PadlockHoldButton(onUnlock: () -> Unit, modifier: Modifier = Modifier) {
+fun PadlockHoldButton(onUnlock: () -> Unit, modifier: Modifier = Modifier, idleColor: Color = Color(0xFF1F1F1F)) {
     val unlock by rememberUpdatedState(onUnlock)
     val progress = remember { Animatable(0f) }
     val scope = rememberCoroutineScope()
@@ -85,7 +88,7 @@ fun PadlockHoldButton(onUnlock: () -> Unit, modifier: Modifier = Modifier) {
             val ring = Color(0xFF595959)
             drawArc(ring, -90f, 360f * progress.value, false, style = Stroke(1.5.dp.toPx(), cap = StrokeCap.Round))
             // Padlock: a small rounded body and a shackle arc.
-            val lock = if (pressing) Color(0xFF666666) else Color(0xFF1F1F1F)
+            val lock = if (pressing) Color(0xFF666666) else idleColor
             val w = size.width
             val bodyW = w * 0.34f
             val bodyH = w * 0.26f
@@ -166,8 +169,10 @@ fun PinPad(expected: String, onSuccess: () -> Unit, onCancel: () -> Unit) {
                             Box(
                                 Modifier
                                     .size(72.dp)
+                                    .clip(CircleShape)
                                     .border(1.dp, Color(0xFF333333), CircleShape)
-                                    .clickable { press(key) },
+                                    .clickable(role = Role.Button) { press(key) }
+                                    .semantics { if (key == "⌫") contentDescription = "Delete" },
                                 contentAlignment = Alignment.Center,
                             ) {
                                 Text(key, color = Color(0xFF808080), fontSize = 28.sp, fontWeight = FontWeight.Light)
@@ -178,9 +183,12 @@ fun PinPad(expected: String, onSuccess: () -> Unit, onCancel: () -> Unit) {
             }
             Text(
                 "Cancel",
-                color = Color(0xFF666666),
+                color = Color(0xFF8C8C8C),
                 fontSize = 16.sp,
-                modifier = Modifier.clickable { onCancel() },
+                modifier = Modifier
+                    .clip(CircleShape)
+                    .clickable(role = Role.Button) { onCancel() }
+                    .padding(horizontal = 32.dp, vertical = 14.dp),
             )
         }
     }

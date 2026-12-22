@@ -3,10 +3,10 @@
 set -euo pipefail
 APK="$1"; OUT="${2:-screenshots/android}"; PREFIX="${3:-phone}"
 mkdir -p "$OUT"
-SCENES="${SCENES-home sounds picker display night warmup morph sun}"
+SCENES="${SCENES-home receipt sounds picker display night warmup morph sun}"
 # Looks to capture as well (see DesignStyle), each with its home, night, warm-up and sun screens.
 STYLES="${STYLES-storybook dial sky buddy clock}"
-STYLE_SCENES="home night warmup sun"
+STYLE_SCENES="home display night warmup sun demo"
 
 adb install -r "$APK"
 # Clean status bar: demo mode with a fixed clock and full battery.

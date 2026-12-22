@@ -25,6 +25,9 @@ enum class DesignStyle(val label: String, val blurb: String) {
     /** Light parent screen (cream/paper) rather than the black one. */
     val lightParentScreen: Boolean get() = this == STORYBOOK || this == SKY || this == CLOCK
 
+    /** The morning screen is bright (sky, paper or mint) rather than a gold sun on black. */
+    val brightMorning: Boolean get() = this != CLASSIC && this != DIAL
+
     /** The clock face shows hands, so it needs a redraw every minute rather than every five. */
     val needsMinuteRedraws: Boolean get() = this == CLOCK
 

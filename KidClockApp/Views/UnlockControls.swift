@@ -4,6 +4,7 @@ import SwiftUI
 /// A thin ring fills while it's held so the parent knows to keep pressing.
 struct PadlockHoldButton: View {
     static let holdDuration: Double = 3
+    var idleColor = Color(white: 0.12)
     let onUnlock: () -> Void
 
     @State private var progress: CGFloat = 0
@@ -18,7 +19,7 @@ struct PadlockHoldButton: View {
                 .frame(width: 40, height: 40)
             Image(systemName: "lock")
                 .font(.system(size: 15, weight: .light))
-                .foregroundStyle(Color(white: isPressing ? 0.4 : 0.12))
+                .foregroundStyle(isPressing ? Color(white: 0.4) : idleColor)
         }
         .frame(width: 64, height: 64)
         .contentShape(Rectangle())
@@ -77,11 +78,17 @@ struct PINPadView: View {
                                     .overlay(Circle().stroke(Color(white: 0.2), lineWidth: 1))
                             }
                             .buttonStyle(.plain)
+                            .accessibilityLabel(key == "⌫" ? "Delete" : key)
                         }
                     }
                 }
-                Button("Cancel", action: onCancel)
-                    .foregroundStyle(Color(white: 0.4))
+                Button(action: onCancel) {
+                    Text("Cancel")
+                        .foregroundStyle(Color(white: 0.55))
+                        .frame(minWidth: 120, minHeight: 44)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
             }
         }
         .task {

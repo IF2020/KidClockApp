@@ -25,7 +25,7 @@ private struct Frame {
 /// the circle); second half, the circle grows sunshine rays.
 struct MoonSunBody: Shape {
     var t: CGFloat
-    var samples = 240
+    var samples = 720
 
     var animatableData: CGFloat {
         get { t }

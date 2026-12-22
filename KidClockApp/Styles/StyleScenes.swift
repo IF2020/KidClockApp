@@ -46,7 +46,6 @@ struct StyledSkyView: View {
             }
         }
         .drawingGroup(opaque: true)
-        .ignoresSafeArea()
         .accessibilityElement()
         .accessibilityLabel(text)
     }
@@ -80,6 +79,53 @@ func fillCrescent(_ ctx: GraphicsContext, center c: CGPoint, r: CGFloat, color: 
         layer.fill(circlePath(c, r), with: .color(color))
         layer.blendMode = .destinationOut
         layer.fill(circlePath(CGPoint(x: c.x + r * 0.48, y: c.y - r * 0.12), r * 0.82), with: .color(.black))
+    }
+}
+
+/// Horizon light: transparent at `top`, full colour at `bottom`.
+func fillGlow(_ ctx: GraphicsContext, width: CGFloat, top: CGFloat, bottom: CGFloat, color: Color) {
+    ctx.fill(Path(CGRect(x: -8, y: top, width: width + 16, height: bottom - top)),
+             with: .linearGradient(Gradient(colors: [color.opacity(0), color]),
+                                   startPoint: CGPoint(x: 0, y: top), endPoint: CGPoint(x: 0, y: bottom)))
+}
+
+/// A tiny sun icon (disc and eight rays) that fits inside radius `r`.
+func fillSunGlyph(_ ctx: GraphicsContext, center c: CGPoint, r: CGFloat, color: Color) {
+    ctx.fill(circlePath(c, r * 0.5), with: .color(color))
+    var rays = Path()
+    for i in 0..<8 {
+        let a = Double(i) * .pi / 4
+        rays.move(to: polar(c, a, r * 0.76))
+        rays.addLine(to: polar(c, a, r))
+    }
+    ctx.stroke(rays, with: .color(color), style: StrokeStyle(lineWidth: r * 0.2, lineCap: .round))
+}
+
+/// The Storybook moon: a sleeping crescent in a floppy nightcap. Drawn as one layer, so when the
+/// context is dimmed the moon doesn't show through the cap.
+func drawNightcapMoon(_ ctx: GraphicsContext, center c: CGPoint, r: CGFloat) {
+    func q(_ x: CGFloat, _ y: CGFloat) -> CGPoint { CGPoint(x: c.x + x * r, y: c.y + y * r) }
+    ctx.drawLayer { layer in
+        fillCrescent(layer, center: c, r: r, color: hexColor(0xF2C55C))
+        var face = Path()
+        face.move(to: q(-0.72, -0.12))
+        face.addQuadCurve(to: q(-0.48, -0.12), control: q(-0.6, 0))
+        face.move(to: q(-0.74, 0.3))
+        face.addQuadCurve(to: q(-0.46, 0.3), control: q(-0.6, 0.46))
+        layer.stroke(face, with: .color(hexColor(0x2B2540)), style: StrokeStyle(lineWidth: max(1.5, r * 0.06), lineCap: .round))
+        var cap = Path()
+        cap.move(to: q(-0.86, -0.56))
+        cap.addCurve(to: q(0.52, -1.5), control1: q(-0.78, -1.25), control2: q(-0.1, -1.72))
+        cap.addCurve(to: q(1.0, -0.78), control1: q(0.86, -1.38), control2: q(1.02, -1.1))
+        cap.addCurve(to: q(0.3, -0.98), control1: q(0.84, -1.08), control2: q(0.62, -1.16))
+        cap.addQuadCurve(to: q(-0.86, -0.56), control: q(-0.35, -1.1))
+        cap.closeSubpath()
+        layer.fill(cap, with: .color(hexColor(0x5B6BB5)))
+        var brim = Path()
+        brim.move(to: q(-0.84, -0.6))
+        brim.addQuadCurve(to: q(0.26, -1.0), control: q(-0.4, -1.1))
+        layer.stroke(brim, with: .color(hexColor(0xE6E3F0)), style: StrokeStyle(lineWidth: r * 0.17, lineCap: .round))
+        layer.fill(circlePath(q(1.0, -0.7), r * 0.13), with: .color(hexColor(0xE6E3F0)))
     }
 }
 
@@ -182,8 +228,8 @@ struct StorybookScene: View {
             // Warm-up: a faint glow behind the hills.
             if input.state.warmth > 0 && day < 1 {
                 var glow = ctx
-                glow.opacity = input.state.warmth * 0.55 * a * (1 - day)
-                glow.fill(Path(CGRect(x: 0, y: h * 0.62, width: w, height: h * 0.2)), with: .color(hexColor(0x3A1E05)))
+                glow.opacity = input.state.warmth * a * (1 - day)
+                fillGlow(glow, width: w, top: h * 0.46, bottom: h * 0.82, color: hexColor(0x3A1E05))
             }
 
             if day < 1 {
@@ -192,23 +238,8 @@ struct StorybookScene: View {
                 drawNightStars(night, size: size, lit: input.litStars, color: hexColor(0x8A6A2A))
                 let mc = CGPoint(x: w * 0.5 + u * 0.03, y: h * 0.36)
                 let r = u * 0.2
-                fillCrescent(night, center: mc, r: r, color: hexColor(0xF2C55C))
-                let faceInk = hexColor(0x2B2540)
-                var face = Path()
-                face.move(to: CGPoint(x: mc.x - r * 0.72, y: mc.y - r * 0.12))
-                face.addQuadCurve(to: CGPoint(x: mc.x - r * 0.48, y: mc.y - r * 0.12), control: CGPoint(x: mc.x - r * 0.6, y: mc.y))
-                face.move(to: CGPoint(x: mc.x - r * 0.74, y: mc.y + r * 0.3))
-                face.addQuadCurve(to: CGPoint(x: mc.x - r * 0.46, y: mc.y + r * 0.3), control: CGPoint(x: mc.x - r * 0.6, y: mc.y + r * 0.46))
-                night.stroke(face, with: .color(faceInk), style: StrokeStyle(lineWidth: max(2, r * 0.06), lineCap: .round))
-                // Nightcap with a pompom.
-                var cap = Path()
-                cap.move(to: polar(mc, -0.95, r))
-                cap.addLine(to: polar(mc, 0.22, r * 0.98))
-                cap.addLine(to: CGPoint(x: mc.x + r * 0.6, y: mc.y - r * 1.5))
-                cap.closeSubpath()
-                night.fill(cap, with: .color(hexColor(0x5B6BB5)))
-                night.fill(circlePath(CGPoint(x: mc.x + r * 0.6, y: mc.y - r * 1.5), r * 0.11), with: .color(hexColor(0xE6E3F0)))
-                zzz(night, at: CGPoint(x: mc.x + r * 0.95, y: mc.y - r * 0.15), size: u * 0.07, color: hexColor(0x8A6A2A))
+                drawNightcapMoon(night, center: mc, r: r)
+                zzz(night, at: CGPoint(x: mc.x + r * 0.95, y: mc.y), size: u * 0.07, color: hexColor(0x8A6A2A))
             }
 
             // The sun climbs over the hill as the morph runs.
@@ -335,12 +366,12 @@ struct SkyJourneyScene: View {
                 var sky = ctx
                 sky.opacity = day
                 sky.fill(Path(CGRect(x: -8, y: -8, width: w + 16, height: h + 16)), with: .color(hexColor(0xFCE7C1)))
-                sky.fill(Path(CGRect(x: -8, y: h * 0.48, width: w + 16, height: h * 0.22)), with: .color(hexColor(0xFBD79A)))
+                fillGlow(sky, width: w, top: h * 0.3, bottom: h * 0.74, color: hexColor(0xFBCB80))
             }
             if warmth > 0 && day < 1 {
                 var glow = ctx
-                glow.opacity = warmth * 0.6 * a * (1 - day)
-                glow.fill(Path(CGRect(x: 0, y: h * 0.52, width: w, height: h * 0.18)), with: .color(hexColor(0x4A2606)))
+                glow.opacity = warmth * a * (1 - day)
+                fillGlow(glow, width: w, top: h * 0.36, bottom: h * 0.74, color: hexColor(0x4A2606))
             }
 
             if day < 1 {
@@ -388,11 +419,38 @@ struct SkyJourneyScene: View {
 // MARK: - 5 Sleepy Buddy
 
 /// Draws Pip, the round sleepy buddy, centred on `c` with body radius `s`.
-func drawPip(_ ctx: GraphicsContext, center c: CGPoint, s: CGFloat, body: Color, line: Color, awake: Bool) {
-    ctx.fill(circlePath(CGPoint(x: c.x - s * 0.58, y: c.y - s * 0.75), s * 0.26), with: .color(body))
-    ctx.fill(circlePath(CGPoint(x: c.x + s * 0.58, y: c.y - s * 0.75), s * 0.26), with: .color(body))
+func drawPip(_ ctx: GraphicsContext, center c: CGPoint, s: CGFloat, body: Color, innerEar: Color, line: Color, awake: Bool) {
+    for side in [CGFloat(-1), 1] {
+        ctx.fill(circlePath(CGPoint(x: c.x + side * s * 0.58, y: c.y - s * 0.75), s * 0.26), with: .color(body))
+        ctx.fill(circlePath(CGPoint(x: c.x + side * s * 0.6, y: c.y - s * 0.78), s * 0.13), with: .color(innerEar))
+    }
     ctx.fill(Path(ellipseIn: CGRect(x: c.x - s, y: c.y - s * 0.88, width: s * 2, height: s * 1.76)), with: .color(body))
+    if awake {
+        for side in [CGFloat(-1), 1] {
+            let cheek = CGRect(x: c.x + side * s * 0.5 - s * 0.11, y: c.y + s * 0.085, width: s * 0.22, height: s * 0.15)
+            ctx.fill(Path(ellipseIn: cheek), with: .color(hexColor(0xF4A9A0)))
+        }
+    }
     drawFace(ctx, center: CGPoint(x: c.x, y: c.y + s * 0.05), r: s * 0.7, awake: awake, color: line)
+}
+
+/// Pip's spotty blanket, tucked up to the chin.
+private func drawBlanket(_ ctx: GraphicsContext, center c: CGPoint, s: CGFloat, fill: Color, trim: Color) {
+    func q(_ x: CGFloat, _ y: CGFloat) -> CGPoint { CGPoint(x: c.x + x * s, y: c.y + y * s) }
+    var p = Path()
+    p.move(to: q(-1.3, 0.62))
+    p.addQuadCurve(to: q(1.3, 0.62), control: q(0, 0.3))
+    p.addCurve(to: q(1.36, 1.36), control1: q(1.42, 1.0), control2: q(1.46, 1.2))
+    p.addQuadCurve(to: q(-1.36, 1.36), control: q(0, 1.56))
+    p.addCurve(to: q(-1.3, 0.62), control1: q(-1.46, 1.2), control2: q(-1.42, 1.0))
+    p.closeSubpath()
+    ctx.fill(p, with: .color(fill))
+    var hem = Path()
+    hem.move(to: q(-1.26, 0.66))
+    hem.addQuadCurve(to: q(1.26, 0.66), control: q(0, 0.34))
+    ctx.stroke(hem, with: .color(trim), style: StrokeStyle(lineWidth: s * 0.2, lineCap: .round))
+    let spots: [(CGFloat, CGFloat)] = [(-0.8, 1.02), (0, 0.92), (0.8, 1.02), (-0.4, 1.24), (0.4, 1.24)]
+    for spot in spots { ctx.fill(circlePath(q(spot.0, spot.1), s * 0.055), with: .color(trim)) }
 }
 
 /// Pip sleeps under a blanket all night and jumps up with a sticker in the morning.
@@ -413,12 +471,22 @@ struct BuddyScene: View {
 
             let c = CGPoint(x: w / 2, y: h * 0.54)
             let s = u * 0.24
-            // A sun peeks in at the top during the warm-up and is fully up at wake.
+            // A sun peeks in above Pip during the warm-up and shines at wake.
             let warmth = input.state.warmth
             if warmth > 0 {
+                let headroom = c.y - s * 1.01
+                let sunC = CGPoint(x: w / 2, y: headroom * 0.58)
+                let sunR = min(u * 0.085, headroom * 0.2) * CGFloat(0.5 + 0.5 * warmth)
                 var sun = ctx
                 sun.opacity = max(day, warmth * 0.4 * a)
-                sun.fill(circlePath(CGPoint(x: w / 2, y: h * 0.17), u * (0.04 + 0.06 * CGFloat(warmth))), with: .color(hexColor(0xFFC94A)))
+                sun.fill(circlePath(sunC, sunR), with: .color(hexColor(0xFFC94A)))
+                var rays = Path()
+                for i in 0..<8 {
+                    let ang = Double(i) * .pi / 4
+                    rays.move(to: polar(sunC, ang, sunR * 1.3))
+                    rays.addLine(to: polar(sunC, ang, sunR * 1.6))
+                }
+                sun.stroke(rays, with: .color(hexColor(0xFFC94A).opacity(day)), style: StrokeStyle(lineWidth: sunR * 0.14, lineCap: .round))
             }
 
             if day < 1 {
@@ -438,15 +506,14 @@ struct BuddyScene: View {
             // Pre-dimmed colours rather than opacity, so the ears don't show through the body.
             let black = RGB(hex: 0x000000)
             let bodyRGB = RGB(hex: 0x1F3A33).mixed(with: RGB(hex: 0x8FDCC0), day)
-            drawPip(ctx, center: c, s: s, body: black.mixed(with: bodyRGB, a).color,
+            let earRGB = RGB(hex: 0x2B4A42).mixed(with: RGB(hex: 0x6CC4A6), day)
+            drawPip(ctx, center: c, s: s, body: black.mixed(with: bodyRGB, a).color, innerEar: black.mixed(with: earRGB, a).color,
                     line: black.mixed(with: RGB(hex: 0x2A1E5C), a).color, awake: day > 0.5)
             if day < 1 {
                 var blanket = ctx
-                blanket.opacity = (1 - day) * a
-                var p = Path()
-                p.move(to: CGPoint(x: c.x - s * 1.25, y: c.y + s * 0.55))
-                p.addQuadCurve(to: CGPoint(x: c.x + s * 1.25, y: c.y + s * 0.55), control: CGPoint(x: c.x, y: c.y + s * 1.1))
-                blanket.stroke(p, with: .color(hexColor(0x3A2D78)), style: StrokeStyle(lineWidth: s * 0.35, lineCap: .round))
+                blanket.opacity = 1 - day
+                drawBlanket(blanket, center: c, s: s, fill: black.mixed(with: RGB(hex: 0x211850), a).color,
+                            trim: black.mixed(with: RGB(hex: 0x3A2D78), a).color)
             }
             if day > 0 {
                 var sticker = ctx
@@ -460,6 +527,42 @@ struct BuddyScene: View {
 }
 
 // MARK: - 7 Learn the Clock
+
+/// A clock face: minute dots, numbers, an "almost" band on the rim (minutes of the day), a sun
+/// sticker at `sunAt` and hands at `handsAt`. The hands stop short of the numbers so none is covered.
+func drawClockFace(_ ctx: GraphicsContext, center c: CGPoint, r: CGFloat, ink: Color, sunFill: Color, band: Color,
+                   bandFrom: Int, sunAt: Int, handsAt: Int, faceFill: Color? = nil) {
+    let u = r / 0.38
+    if let faceFill { ctx.fill(circlePath(c, r), with: .color(faceFill)) }
+    ctx.stroke(circlePath(c, r), with: .color(ink.opacity(0.4)), lineWidth: max(2, u * 0.01))
+    var dots = Path()
+    for i in 0..<60 where i % 5 != 0 {
+        dots.addPath(circlePath(polar(c, Double(i) / 60 * 2 * .pi, r * 0.91), max(0.6, u * 0.0035)))
+    }
+    ctx.fill(dots, with: .color(ink))
+    let a0 = ClockMath.clock12Angle(minutes: bandFrom)
+    var a1 = ClockMath.clock12Angle(minutes: sunAt)
+    if a1 < a0 { a1 += 360 }
+    var arc = Path()
+    arc.addArc(center: c, radius: r, startAngle: .degrees(a0 - 90), endAngle: .degrees(a1 - 90), clockwise: false)
+    ctx.stroke(arc, with: .color(band), style: StrokeStyle(lineWidth: u * 0.026, lineCap: .round))
+    for i in 1...12 {
+        ctx.draw(Text("\(i)").font(.system(size: u * 0.068, weight: .semibold, design: .rounded)).foregroundColor(ink),
+                 at: polar(c, Double(i) * .pi / 6, r * 0.77))
+    }
+    let sticker = circlePath(polar(c, a1 * .pi / 180, r), u * 0.05)
+    ctx.fill(sticker, with: .color(sunFill))
+    ctx.stroke(sticker, with: .color(ink), lineWidth: 2)
+    var hour = Path()
+    hour.move(to: c)
+    hour.addLine(to: polar(c, ClockMath.clock12Angle(minutes: handsAt) * .pi / 180, r * 0.4))
+    ctx.stroke(hour, with: .color(ink), style: StrokeStyle(lineWidth: u * 0.03, lineCap: .round))
+    var minute = Path()
+    minute.move(to: c)
+    minute.addLine(to: polar(c, Double(handsAt % 60) / 60 * 2 * .pi, r * 0.62))
+    ctx.stroke(minute, with: .color(ink), style: StrokeStyle(lineWidth: u * 0.014, lineCap: .round))
+    ctx.fill(circlePath(c, u * 0.022), with: .color(ink))
+}
 
 /// A real clock face with a sun at wake-up time and an orange "almost" band.
 struct ClockScene: View {
@@ -479,12 +582,12 @@ struct ClockScene: View {
             if day < 1 {
                 var night = ctx
                 night.opacity = (1 - day) * a
-                drawClock(night, size: size, ink: input.ink, sunFill: input.ink, u: u)
+                drawClock(night, size: size, ink: input.ink, sunFill: input.ink, band: input.ink, u: u)
             }
             if day > 0 {
                 var morning = ctx
                 morning.opacity = day
-                drawClock(morning, size: size, ink: hexColor(0x1F3B5A), sunFill: hexColor(0xFFB21E), u: u)
+                drawClock(morning, size: size, ink: hexColor(0x1F3B5A), sunFill: hexColor(0xFFB21E), band: hexColor(0xF3A04A), u: u)
             }
         }
     }
@@ -494,36 +597,8 @@ struct ClockScene: View {
         return (c.hour ?? 0) * 60 + (c.minute ?? 0)
     }
 
-    private func drawClock(_ ctx: GraphicsContext, size: CGSize, ink: Color, sunFill: Color, u: CGFloat) {
-        let c = CGPoint(x: size.width / 2, y: size.height / 2)
-        let R = u * 0.38
-        ctx.stroke(circlePath(c, R), with: .color(ink.opacity(0.5)), lineWidth: max(2, u * 0.01))
-        // The "almost" window from the start of the warm-up to wake.
-        let a0 = ClockMath.clock12Angle(minutes: minutes(input.warmupStart))
-        var a1 = ClockMath.clock12Angle(minutes: minutes(input.wake))
-        if a1 < a0 { a1 += 360 }
-        var band = Path()
-        band.addArc(center: c, radius: R * 0.9, startAngle: .degrees(a0 - 90), endAngle: .degrees(a1 - 90), clockwise: false)
-        ctx.stroke(band, with: .color(hexColor(0xF3A04A).opacity(0.75)), style: StrokeStyle(lineWidth: u * 0.03, lineCap: .round))
-        for i in 1...12 {
-            let p = polar(c, Double(i) * .pi / 6, R * 0.74)
-            ctx.draw(Text("\(i)").font(.system(size: u * 0.068, weight: .semibold, design: .rounded)).foregroundColor(ink), at: p)
-        }
-        // The sun sticker where the little hand points at wake-up.
-        let wakeAngle = ClockMath.clock12Angle(minutes: minutes(input.wake)) * .pi / 180
-        let sp = polar(c, wakeAngle, R)
-        ctx.fill(circlePath(sp, u * 0.05), with: .color(sunFill))
-        ctx.stroke(circlePath(sp, u * 0.05), with: .color(ink), lineWidth: 2)
-        // Hands.
-        let nowMin = minutes(input.now)
-        let hourA = ClockMath.clock12Angle(minutes: nowMin) * .pi / 180
-        let minA = Double(nowMin % 60) / 60 * 2 * .pi
-        var hand = Path()
-        hand.move(to: c); hand.addLine(to: polar(c, hourA, R * 0.5))
-        ctx.stroke(hand, with: .color(ink), style: StrokeStyle(lineWidth: u * 0.03, lineCap: .round))
-        var minute = Path()
-        minute.move(to: c); minute.addLine(to: polar(c, minA, R * 0.78))
-        ctx.stroke(minute, with: .color(ink), style: StrokeStyle(lineWidth: u * 0.014, lineCap: .round))
-        ctx.fill(circlePath(c, u * 0.022), with: .color(ink))
+    private func drawClock(_ ctx: GraphicsContext, size: CGSize, ink: Color, sunFill: Color, band: Color, u: CGFloat) {
+        drawClockFace(ctx, center: CGPoint(x: size.width / 2, y: size.height / 2), r: u * 0.38, ink: ink, sunFill: sunFill,
+                      band: band, bandFrom: minutes(input.warmupStart), sunAt: minutes(input.wake), handsAt: minutes(input.now))
     }
 }

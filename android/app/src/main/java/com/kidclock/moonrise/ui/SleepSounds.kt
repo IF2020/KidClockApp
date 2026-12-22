@@ -48,8 +48,6 @@ import com.kidclock.moonrise.platform.AppSettings
 import com.kidclock.moonrise.platform.SoundPlayer
 import kotlinx.coroutines.launch
 
-private val SoundGold = Color(0xFFFFB800)
-
 /** The "Sleep sounds" section on the parent screen: choose a sound, play/stop, sleep timer, volume. */
 @Composable
 fun SleepSoundsSection(settings: AppSettings) {
@@ -94,6 +92,7 @@ fun SleepSoundsSection(settings: AppSettings) {
                     },
                     shape = SegmentedButtonDefaults.itemShape(i, SleepTimer.OPTIONS.size),
                     icon = {},
+                    colors = SegmentedButtonDefaults.colors(inactiveContainerColor = Color.Transparent),
                 ) { Text(if (minutes == 0) "Off" else "$minutes", fontSize = 13.sp, maxLines = 1) }
             }
         }
@@ -140,7 +139,7 @@ private fun SoundPickerDialog(settings: AppSettings, onDismiss: () -> Unit) {
                 item { Header("Lullabies") }
                 items(SoundCatalog.lullabies) { l ->
                     val c = SoundChoice.LullabyChoice(l.id)
-                    RadioRow("${l.title} · ${l.composer}", settings.sleepSoundId == c.id) { select(c) }
+                    RadioRow(l.title, settings.sleepSoundId == c.id, detail = l.composer) { select(c) }
                 }
                 item { Header("Soothing sounds") }
                 items(NoiseKind.entries) { k ->
@@ -188,10 +187,10 @@ private fun SoundPickerDialog(settings: AppSettings, onDismiss: () -> Unit) {
 @Composable
 private fun Header(text: String) {
     Text(
-        text.uppercase(),
-        style = MaterialTheme.typography.labelMedium,
+        text,
+        style = MaterialTheme.typography.labelLarge,
         fontWeight = FontWeight.SemiBold,
-        color = SoundGold,
+        color = MaterialTheme.colorScheme.primary,
         maxLines = 1,
         overflow = TextOverflow.Ellipsis,
         modifier = Modifier.padding(top = 12.dp, bottom = 4.dp),

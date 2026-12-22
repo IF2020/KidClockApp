@@ -21,11 +21,6 @@ struct GuidedAccessTipView: View {
                     step(1, "Triple-click the side or Home button and enter your passcode.")
                     step(2, "Hold the padlock for 3 seconds to see the battery receipt.")
                 }
-                Section {
-                    Text("Tip: on Android, use Screen Pinning (Settings → Security → App pinning) for the same effect.")
-                        .font(.footnote)
-                        .foregroundStyle(.secondary)
-                }
             }
             .navigationTitle("Guided Access")
             .navigationBarTitleDisplayMode(.inline)

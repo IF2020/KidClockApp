@@ -38,6 +38,9 @@ enum DesignStyle: String, CaseIterable, Identifiable, Codable {
     /// Light parent screen (cream/paper) rather than the black one.
     var lightParentScreen: Bool { self == .storybook || self == .sky || self == .clock }
 
+    /// The morning screen is bright (sky, paper or mint) rather than a gold sun on black.
+    var brightMorning: Bool { self != .classic && self != .dial }
+
     /// The clock face shows hands, so it needs a redraw every minute rather than every five.
     var needsMinuteRedraws: Bool { self == .clock }
 }

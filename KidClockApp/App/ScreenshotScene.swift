@@ -4,7 +4,7 @@ import Foundation
 /// e.g. `xcrun simctl launch booted com.kidclock.moonrise -MRScene night`.
 /// Release builds always return nil, so none of this reaches the App Store.
 enum ScreenshotScene: String {
-    case home, sounds, picker, display, night, warmup, morph, sun
+    case home, receipt, sounds, picker, display, night, warmup, morph, sun, demo
 
     static var current: ScreenshotScene? {
         #if DEBUG
@@ -31,6 +31,7 @@ enum ScreenshotScene: String {
         case .warmup: return .night(from: now.addingTimeInterval(-9 * h), until: now.addingTimeInterval(15 * 60))
         case .morph: return .night(from: now.addingTimeInterval(-10 * h), until: now.addingTimeInterval(140))
         case .sun: return .night(from: now.addingTimeInterval(-11 * h), until: now.addingTimeInterval(-h))
+        case .demo: return .demo(from: now.addingTimeInterval(-60))
         default: return nil
         }
     }

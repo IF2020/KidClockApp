@@ -1,5 +1,10 @@
 package com.kidclock.moonrise.ui
 
+import java.util.Date
+import java.text.SimpleDateFormat
+import com.kidclock.moonrise.core.NightState
+import com.kidclock.moonrise.core.NightStage
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -108,6 +113,37 @@ private suspend fun PointerInputScope.trackTouches(onPosition: (Offset) -> Unit)
     }
 }
 
+/** Tonight's wake time with buttons to move it 15 minutes either way. */
+@Composable
+private fun WakeNudger(settings: AppSettings, is24: Boolean, family: FontFamily) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(18.dp)) {
+        Nudge("−", "15 minutes earlier") { settings.tonightWakeMinutes = ClockMath.clampMorning(settings.tonightWakeMinutes - 15) }
+        Text(clockLabel(settings.tonightWakeMinutes, is24), fontFamily = family, fontWeight = FontWeight.Bold, fontSize = 40.sp, maxLines = 1)
+        Nudge("+", "15 minutes later") { settings.tonightWakeMinutes = ClockMath.clampMorning(settings.tonightWakeMinutes + 15) }
+    }
+}
+
+/** A round − or + button. */
+@Composable
+internal fun Nudge(symbol: String, label: String, onClick: () -> Unit) {
+    val primary = MaterialTheme.colorScheme.primary
+    Box(
+        Modifier
+            .size(48.dp)
+            .clip(CircleShape)
+            .border(2.dp, primary.copy(alpha = 0.6f), CircleShape)
+            .clickable(role = Role.Button, onClick = onClick)
+            .semantics { contentDescription = label },
+        contentAlignment = Alignment.Center,
+    ) {
+        Canvas(Modifier.size(16.dp)) {
+            val w = 2.5.dp.toPx()
+            drawLine(primary, Offset(0f, center.y), Offset(size.width, center.y), w, StrokeCap.Round)
+            if (symbol == "+") drawLine(primary, Offset(center.x, 0f), Offset(center.x, size.height), w, StrokeCap.Round)
+        }
+    }
+}
+
 /** The "Tonight" card at the top of the parent screen, drawn in the chosen look. */
 @Composable
 fun TonightCard(style: DesignStyle, settings: AppSettings, is24: Boolean, onStart: () -> Unit, onDemo: () -> Unit) {
@@ -125,14 +161,16 @@ fun TonightCard(style: DesignStyle, settings: AppSettings, is24: Boolean, onStar
             DesignStyle.DIAL -> DialCard(settings, is24)
             DesignStyle.SKY -> SkyCard(settings, is24)
             DesignStyle.BUDDY -> BuddyCard(settings, is24)
-            DesignStyle.CLOCK, DesignStyle.CLASSIC -> ClockCard(settings, is24)
+            DesignStyle.CLOCK -> ClockCard(settings, is24)
+            DesignStyle.CLASSIC -> ClassicCard(settings, is24)
         }
         val (title, fill, text) = when (style) {
             DesignStyle.STORYBOOK -> Triple("Tuck in", hex(0x2B2540), hex(0xFBF6EC))
             DesignStyle.DIAL -> Triple("Start night", hex(0xF5B83D), Color.Black)
             DesignStyle.SKY -> Triple("Start the journey", hex(0x22305E), Color.White)
             DesignStyle.BUDDY -> Triple("Night night, Pip", hex(0x8FDCC0), hex(0x2A1E5C))
-            else -> Triple("Start night clock", hex(0x1F3B5A), Color.White)
+            DesignStyle.CLASSIC -> Triple("Start Sleep Mode", hex(0xFFB800), hex(0x2A1A00))
+            DesignStyle.CLOCK -> Triple("Start night clock", hex(0x1F3B5A), Color.White)
         }
         Box(
             Modifier
@@ -154,34 +192,39 @@ private fun Caption(text: String) {
     Text(text, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
 }
 
+// region Classic
+
+@Composable
+private fun ClassicCard(settings: AppSettings, is24: Boolean) {
+    val wake = WakeCalculator.nextWake(System.currentTimeMillis(), settings.weekdayWakeMinutes, settings.weekendWakeMinutes)
+    SkyCanvas(
+        state = NightState(NightStage.DEEP_NIGHT, 1.0, 0.6, 0.0),
+        nightColor = settings.nightColor,
+        strokeOpacity = 1f,
+        starsEnabled = settings.starsEnabled,
+        starCount = settings.starCount,
+        modifier = Modifier.fillMaxWidth().height(168.dp).clip(RoundedCornerShape(14.dp)).clearAndSetSemantics {},
+    )
+    Text(
+        "Sun rises " + SimpleDateFormat("EEEE", Locale.getDefault()).format(Date(wake)),
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.padding(top = 4.dp),
+    )
+    WakeNudger(settings, is24, FontFamily.Default)
+}
+
+// endregion
+
 // region Storybook
 
 @Composable
 private fun StorybookCard(settings: AppSettings, is24: Boolean) {
-    Canvas(Modifier.size(64.dp)) {
-        val r = size.minDimension * 0.4f
-        fillCrescent(Offset(size.width * 0.52f, size.height * 0.55f), r, hex(0xE0A82E))
+    Canvas(Modifier.size(92.dp)) {
+        drawNightcapMoon(Offset(size.width * 0.46f, size.height * 0.62f), size.height * 0.36f)
     }
     Text("Moon sleeps until", fontFamily = FontFamily.Serif, color = MaterialTheme.colorScheme.onSurfaceVariant)
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(18.dp)) {
-        Nudge("−", "15 minutes earlier") { settings.tonightWakeMinutes = ClockMath.clampMorning(settings.tonightWakeMinutes - 15) }
-        Text(clockLabel(settings.tonightWakeMinutes, is24), fontFamily = FontFamily.Serif, fontWeight = FontWeight.Bold, fontSize = 40.sp, maxLines = 1)
-        Nudge("+", "15 minutes later") { settings.tonightWakeMinutes = ClockMath.clampMorning(settings.tonightWakeMinutes + 15) }
-    }
+    WakeNudger(settings, is24, FontFamily.Serif)
     Caption(if (settings.tonightIsWeekend) "Weekend morning" else "Weekday morning")
-}
-
-@Composable
-private fun Nudge(symbol: String, label: String, onClick: () -> Unit) {
-    Box(
-        Modifier
-            .size(48.dp)
-            .clip(CircleShape)
-            .border(2.dp, MaterialTheme.colorScheme.onSurface, CircleShape)
-            .clickable(role = Role.Button, onClick = onClick)
-            .semantics { contentDescription = label },
-        contentAlignment = Alignment.Center,
-    ) { Text(symbol, fontSize = 24.sp, fontWeight = FontWeight.Bold) }
 }
 
 // endregion
@@ -197,7 +240,7 @@ private fun DialCard(settings: AppSettings, is24: Boolean) {
     Box(contentAlignment = Alignment.Center) {
         Canvas(
             Modifier
-                .size(260.dp)
+                .size(290.dp)
                 .semantics { contentDescription = "Wake-up time ${clockLabel(settings.tonightWakeMinutes, is24)}. Drag the sun to change it." }
                 .pointerInput(Unit) {
                     trackTouches { p ->
@@ -208,15 +251,15 @@ private fun DialCard(settings: AppSettings, is24: Boolean) {
         ) {
             val c = center
             val stroke = 26.dp.toPx()
-            val r = size.minDimension / 2 - 30.dp.toPx()
+            val r = size.minDimension / 2 - 49.dp.toPx()
             drawCircle(Color(0xFF292929), radius = r, center = c, style = Stroke(width = stroke))
             val a0 = ClockMath.dial24Angle(nowMinutes()).toFloat()
             var a1 = ClockMath.dial24Angle(settings.tonightWakeMinutes).toFloat()
             if (a1 < a0) a1 += 360f
             drawArc(amber, startAngle = a0 - 90f, sweepAngle = a1 - a0, useCenter = false,
                 topLeft = Offset(c.x - r, c.y - r), size = Size(2 * r, 2 * r), style = Stroke(width = stroke, cap = StrokeCap.Round))
-            listOf("12", "6", "12", "6").forEachIndexed { i, label ->
-                val p = polar(c, i * PI / 2, r + 22.dp.toPx())
+            listOf("midnight", "6 am", "noon", "6 pm").forEachIndexed { i, label ->
+                val p = polar(c, i * PI / 2, r + (if (i % 2 == 0) 28 else 34).dp.toPx())
                 val layout = measurer.measure(label, TextStyle(color = Color(0xFF9A9A9A), fontSize = 11.sp))
                 drawText(layout, topLeft = Offset(p.x - layout.size.width / 2f, p.y - layout.size.height / 2f))
             }
@@ -226,7 +269,7 @@ private fun DialCard(settings: AppSettings, is24: Boolean) {
             fillCrescent(moon, 9.dp.toPx(), amber)
             val sun = polar(c, a1 * PI / 180, r)
             drawCircle(amber, radius = 19.dp.toPx(), center = sun)
-            drawCircle(Color.Black, radius = 7.dp.toPx(), center = sun)
+            fillSunGlyph(sun, 12.dp.toPx(), Color.Black)
         }
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Text(DurationText.short(wake - now), fontSize = 32.sp, fontWeight = FontWeight.Bold)
@@ -242,7 +285,7 @@ private fun DialCard(settings: AppSettings, is24: Boolean) {
 
 @Composable
 private fun DialTile(title: String, value: String, color: Color, modifier: Modifier) {
-    Column(modifier.clip(RoundedCornerShape(14.dp)).background(Color(0xFF1A1A1A)).padding(12.dp)) {
+    Column(modifier.clip(RoundedCornerShape(14.dp)).background(Color(0xFF232427)).padding(12.dp)) {
         Text(title, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Text(value, fontSize = 20.sp, fontWeight = FontWeight.Bold, color = color)
     }
@@ -292,7 +335,7 @@ private fun SkyCard(settings: AppSettings, is24: Boolean) {
         drawCircle(navy, radius = 15.dp.toPx(), center = Offset(pad, y))
         fillCrescent(Offset(pad, y), 8.dp.toPx(), hex(0xFFE08A))
         drawCircle(hex(0xF0A93B), radius = 17.dp.toPx(), center = Offset(x, y))
-        drawCircle(Color.White, radius = 6.dp.toPx(), center = Offset(x, y))
+        fillSunGlyph(Offset(x, y), 10.dp.toPx(), Color.White)
         val small = TextStyle(color = Color(0xFF5D6788), fontSize = 11.sp, fontWeight = FontWeight.Bold)
         drawText(measurer, "now", topLeft = Offset(0f, y + 22.dp.toPx()), style = small)
         val endLayout = measurer.measure("11 AM", small)
@@ -338,7 +381,7 @@ private fun BuddyCard(settings: AppSettings, is24: Boolean) {
     val left = ROUTINE.count { it !in done }
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth()) {
         Canvas(Modifier.size(70.dp)) {
-            drawPip(Offset(size.width / 2, size.height * 0.6f), size.width * 0.36f, mint, purple, awake = true)
+            drawPip(Offset(size.width / 2, size.height * 0.6f), size.width * 0.36f, mint, hex(0x6CC4A6), purple, awake = true)
         }
         Text(
             if (left == 0) "All done! Let's go to sleep." else "$left more job${if (left == 1) "" else "s"}, then I'll go to sleep with you!",
@@ -346,7 +389,7 @@ private fun BuddyCard(settings: AppSettings, is24: Boolean) {
             modifier = Modifier.clip(RoundedCornerShape(14.dp)).background(Color.White).padding(10.dp),
         )
     }
-    Text("BEDTIME ROUTINE", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.fillMaxWidth())
+    Text("Bedtime routine", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.fillMaxWidth())
     for (step in ROUTINE) {
         val isDone = step in done
         Row(
@@ -354,7 +397,7 @@ private fun BuddyCard(settings: AppSettings, is24: Boolean) {
             modifier = Modifier
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(14.dp))
-                .background(hex(0x3A2D78))
+                .background(hex(0x43368A))
                 .clickable(role = Role.Checkbox) {
                     val next = if (isDone) done - step else done + step
                     settings.routineDay = today
@@ -404,8 +447,8 @@ private fun ClockCard(settings: AppSettings, is24: Boolean) {
             },
     ) {
         val wake = settings.tonightWakeMinutes
-        drawClockFace(measurer, center, size.minDimension / 2 - 18.dp.toPx(), ink, hex(0xFFC23D),
-            bandFrom = wake - 30, bandTo = wake, sunAt = wake, handsAt = wake, faceFill = Color.White)
+        drawClockFace(measurer, center, size.minDimension / 2 - 18.dp.toPx(), ink, hex(0xFFC23D), hex(0xF3A04A),
+            bandFrom = wake - 30, sunAt = wake, handsAt = wake, faceFill = Color.White)
     }
     Text(clockLabel(settings.tonightWakeMinutes, is24), fontSize = 30.sp, fontWeight = FontWeight.Bold)
     Caption("Drag the sun sticker to where the little hand points at wake-up.")

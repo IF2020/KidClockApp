@@ -35,7 +35,7 @@ struct SleepModeView: View {
                 }
 
                 if schedule.kind == .demo {
-                    DemoCaption(stage: state.stage)
+                    DemoCaption(stage: state.stage, onBright: settings.designStyle.brightMorning && state.morph > 0.5)
                 }
             }
             .task(id: state.stage) {
@@ -47,7 +47,7 @@ struct SleepModeView: View {
         .onTapGesture {}
         .gesture(DragGesture(minimumDistance: 0).onChanged { _ in })
         .overlay(alignment: .bottomTrailing) {
-            PadlockHoldButton {
+            PadlockHoldButton(idleColor: padlockColor) {
                 if settings.pinEnabled && settings.pin.count == 4 {
                     showPIN = true
                 } else {
@@ -72,6 +72,12 @@ struct SleepModeView: View {
             try? await Task.sleep(nanoseconds: UInt64((schedule.duration + 4.2) * 1_000_000_000))
             session.finishDemoIfNeeded()
         }
+    }
+
+    /// Barely there at night; easy to find once the sun is up.
+    private var padlockColor: Color {
+        guard playedWake else { return Color(white: 0.12) }
+        return settings.designStyle.brightMorning ? Color.black.opacity(0.55) : Color(white: 0.45)
     }
 
     @MainActor
@@ -114,12 +120,15 @@ private struct CornerClock: View {
 /// Short words for the parent to read aloud during the 10-second demo.
 private struct DemoCaption: View {
     let stage: NightStage
+    /// The morning sky is behind the words, so they need dark ink.
+    let onBright: Bool
 
     var body: some View {
         VStack {
             Text(text)
                 .font(.system(.title3, design: .rounded))
-                .foregroundStyle(Color(white: 0.55))
+                .foregroundStyle(onBright ? hexColor(0x2B2540) : Color(white: 0.62))
+                .frame(maxWidth: 520)
                 .multilineTextAlignment(.center)
                 .padding(.top, 60)
                 .padding(.horizontal, 24)

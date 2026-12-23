@@ -1,0 +1,1112 @@
+{
+  ".github/workflows/android.yml": {
+    "mtime": 1798041697.4529493,
+    "seen": 1798041704.3678193,
+    "ast_hash": "91327b41e26aa45efd69aeec0c0587e5",
+    "semantic_hash": ""
+  },
+  ".github/workflows/ios.yml": {
+    "mtime": 1798041697.4530127,
+    "seen": 1798041704.3678255,
+    "ast_hash": "13f8f9377e27e91e72ff4ed74be1eba4",
+    "semantic_hash": ""
+  },
+  ".github/workflows/screenshots.yml": {
+    "mtime": 1798041697.4530127,
+    "seen": 1798041704.367828,
+    "ast_hash": "dc92a7b668001935544a9c6fed9fb8f7",
+    "semantic_hash": ""
+  },
+  "KidClockApp/App/KidClockApp.swift": {
+    "mtime": 1798041697.4532454,
+    "seen": 1798041704.367829,
+    "ast_hash": "e3677cb6b2a6ab6946e810ba51a0075f",
+    "semantic_hash": ""
+  },
+  "KidClockApp/App/ScreenshotScene.swift": {
+    "mtime": 1798041697.4532664,
+    "seen": 1798041704.3678298,
+    "ast_hash": "b53377db59d039442db1ab6bc7f298ce",
+    "semantic_hash": ""
+  },
+  "KidClockApp/Assets.xcassets/AccentColor.colorset/Contents.json": {
+    "mtime": 1798041697.453293,
+    "seen": 1798041704.3678305,
+    "ast_hash": "83e5c5c1a6c1f0a40f157740941c4e8c",
+    "semantic_hash": ""
+  },
+  "KidClockApp/Assets.xcassets/AppIcon.appiconset/Contents.json": {
+    "mtime": 1798041697.4533892,
+    "seen": 1798041704.3678315,
+    "ast_hash": "1332279dd50c4639d9aa173266404b22",
+    "semantic_hash": ""
+  },
+  "KidClockApp/Assets.xcassets/Contents.json": {
+    "mtime": 1798041697.4533892,
+    "seen": 1798041704.3678324,
+    "ast_hash": "30278d05fb9abefb0e7aec38cdca4976",
+    "semantic_hash": ""
+  },
+  "KidClockApp/Audio/ChimePlayer.swift": {
+    "mtime": 1798041697.4533892,
+    "seen": 1798041704.3678331,
+    "ast_hash": "6248b681deddee595aead7d9eda2a7b9",
+    "semantic_hash": ""
+  },
+  "KidClockApp/Audio/SoundPlayer.swift": {
+    "mtime": 1798041697.453438,
+    "seen": 1798041704.3678339,
+    "ast_hash": "169c8efa93a4a998ec9d6af83b1a4fc7",
+    "semantic_hash": ""
+  },
+  "KidClockApp/Core/AppSettings.swift": {
+    "mtime": 1798041697.453438,
+    "seen": 1798041704.3678346,
+    "ast_hash": "274339c2492a3bd7310b60692ed26424",
+    "semantic_hash": ""
+  },
+  "KidClockApp/Core/BatteryReceipt.swift": {
+    "mtime": 1798041697.453518,
+    "seen": 1798041704.367836,
+    "ast_hash": "49c6161b579dc0b147523019bd563e13",
+    "semantic_hash": ""
+  },
+  "KidClockApp/Core/DesignStyle.swift": {
+    "mtime": 1798041697.453518,
+    "seen": 1798041704.367837,
+    "ast_hash": "7b9f0a57086b530cfa8ab6a81239224e",
+    "semantic_hash": ""
+  },
+  "KidClockApp/Core/DeviceControls.swift": {
+    "mtime": 1798041697.453518,
+    "seen": 1798041704.3678377,
+    "ast_hash": "45a1588be4df049efb44af1460da8634",
+    "semantic_hash": ""
+  },
+  "KidClockApp/Core/MidiSynth.swift": {
+    "mtime": 1798041697.453518,
+    "seen": 1798041704.3678384,
+    "ast_hash": "5b79b4cbe048d16c95e72a961a62f98f",
+    "semantic_hash": ""
+  },
+  "KidClockApp/Core/NoiseSynth.swift": {
+    "mtime": 1798041697.453518,
+    "seen": 1798041704.3678393,
+    "ast_hash": "bf8f13e86cd7365c920f44146cd522b1",
+    "semantic_hash": ""
+  },
+  "KidClockApp/Core/SessionController.swift": {
+    "mtime": 1798041697.453518,
+    "seen": 1798041704.36784,
+    "ast_hash": "4d24d444a30403c720e0a5c319f976a5",
+    "semantic_hash": ""
+  },
+  "KidClockApp/Core/SleepSchedule.swift": {
+    "mtime": 1798041697.453518,
+    "seen": 1798041704.367841,
+    "ast_hash": "51f9f3db14339dcedffdfcd3aba342a5",
+    "semantic_hash": ""
+  },
+  "KidClockApp/Core/SleepTimer.swift": {
+    "mtime": 1798041697.453518,
+    "seen": 1798041704.3678417,
+    "ast_hash": "8817e7b38f7d0b0cd38e3f6d08436963",
+    "semantic_hash": ""
+  },
+  "KidClockApp/Core/SoundCatalog.swift": {
+    "mtime": 1798041697.453518,
+    "seen": 1798041704.3678427,
+    "ast_hash": "d25c72f3ae98ae108ba3f01abfa853b9",
+    "semantic_hash": ""
+  },
+  "KidClockApp/Rendering/MoonSunShapes.swift": {
+    "mtime": 1798041697.453518,
+    "seen": 1798041704.3678434,
+    "ast_hash": "b22d12e1f16c245eff9b10eac72f65d2",
+    "semantic_hash": ""
+  },
+  "KidClockApp/Rendering/SkyView.swift": {
+    "mtime": 1798041697.4537785,
+    "seen": 1798041704.367844,
+    "ast_hash": "3af112dca9f46ea92c0d7eb3b8d60497",
+    "semantic_hash": ""
+  },
+  "KidClockApp/Rendering/SleepTimeline.swift": {
+    "mtime": 1798041697.4537785,
+    "seen": 1798041704.367845,
+    "ast_hash": "1e96d2d430229803c551b286e1c49028",
+    "semantic_hash": ""
+  },
+  "KidClockApp/Styles/StyleScenes.swift": {
+    "mtime": 1798041697.4538445,
+    "seen": 1798041704.3678458,
+    "ast_hash": "6752aba2f4387aae859ac5d668fd6b01",
+    "semantic_hash": ""
+  },
+  "KidClockApp/Styles/TonightCards.swift": {
+    "mtime": 1798041697.4540138,
+    "seen": 1798041704.3678467,
+    "ast_hash": "f9e3090a1970cd83dff21606662a4099",
+    "semantic_hash": ""
+  },
+  "KidClockApp/Views/GuidedAccessTipView.swift": {
+    "mtime": 1798041697.4540138,
+    "seen": 1798041704.3678474,
+    "ast_hash": "71af9d9e8c837fd0d5f34f2d02465670",
+    "semantic_hash": ""
+  },
+  "KidClockApp/Views/ParentHomeView.swift": {
+    "mtime": 1798041697.4541373,
+    "seen": 1798041704.3678482,
+    "ast_hash": "e269e4e4e28c9fbc08205319fcdaab2c",
+    "semantic_hash": ""
+  },
+  "KidClockApp/Views/SleepModeView.swift": {
+    "mtime": 1798041697.4541373,
+    "seen": 1798041704.3678489,
+    "ast_hash": "b3c5a04929ed1a38b5d7e50c736c42bf",
+    "semantic_hash": ""
+  },
+  "KidClockApp/Views/SleepSoundsView.swift": {
+    "mtime": 1798041697.4541373,
+    "seen": 1798041704.36785,
+    "ast_hash": "0f7936a89735d904e93468975f26b579",
+    "semantic_hash": ""
+  },
+  "KidClockApp/Views/UnlockControls.swift": {
+    "mtime": 1798041697.4541373,
+    "seen": 1798041704.3678508,
+    "ast_hash": "30b975413ab2a2cd674513a1ce0e55d8",
+    "semantic_hash": ""
+  },
+  "LogicTests/main.swift": {
+    "mtime": 1798041697.4541373,
+    "seen": 1798041704.3678515,
+    "ast_hash": "8a0773d6d30f091aa4cd6bde30868f64",
+    "semantic_hash": ""
+  },
+  "android/app/build.gradle.kts": {
+    "mtime": 1798041697.45438,
+    "seen": 1798041704.3678522,
+    "ast_hash": "b6023c80f7639bad875c2e38c87aa395",
+    "semantic_hash": ""
+  },
+  "android/app/src/main/java/com/kidclock/moonrise/MainActivity.kt": {
+    "mtime": 1798041697.4544816,
+    "seen": 1798041704.3678532,
+    "ast_hash": "95da09becfa2d4daa38768e78f5471dc",
+    "semantic_hash": ""
+  },
+  "android/app/src/main/java/com/kidclock/moonrise/MoonRiseApp.kt": {
+    "mtime": 1798041697.4545307,
+    "seen": 1798041704.3678539,
+    "ast_hash": "d691a5d9154573ea5acfefd4f1712f2c",
+    "semantic_hash": ""
+  },
+  "android/app/src/main/java/com/kidclock/moonrise/ScreenshotScene.kt": {
+    "mtime": 1798041697.4545307,
+    "seen": 1798041704.3678546,
+    "ast_hash": "1c3834519d4e3783feac4df0857f3d52",
+    "semantic_hash": ""
+  },
+  "android/app/src/main/java/com/kidclock/moonrise/core/BatteryReceipt.kt": {
+    "mtime": 1798041697.4545307,
+    "seen": 1798041704.3678555,
+    "ast_hash": "a0cab068bba6f3dcab21391dfce5e991",
+    "semantic_hash": ""
+  },
+  "android/app/src/main/java/com/kidclock/moonrise/core/ChimeSynth.kt": {
+    "mtime": 1798041697.4545825,
+    "seen": 1798041704.3678565,
+    "ast_hash": "c5792d44d6824922b901a280a6f446db",
+    "semantic_hash": ""
+  },
+  "android/app/src/main/java/com/kidclock/moonrise/core/DesignStyle.kt": {
+    "mtime": 1798041697.4545825,
+    "seen": 1798041704.367857,
+    "ast_hash": "3709a77e651301985276fd4b01d90062",
+    "semantic_hash": ""
+  },
+  "android/app/src/main/java/com/kidclock/moonrise/core/MidiSynth.kt": {
+    "mtime": 1798041697.4545825,
+    "seen": 1798041704.3678582,
+    "ast_hash": "7a47f73072abf03ce62ef76305dd6f34",
+    "semantic_hash": ""
+  },
+  "android/app/src/main/java/com/kidclock/moonrise/core/MoonSunGeometry.kt": {
+    "mtime": 1798041697.4545825,
+    "seen": 1798041704.367859,
+    "ast_hash": "dadd9d5053b82852a60e5d519786d708",
+    "semantic_hash": ""
+  },
+  "android/app/src/main/java/com/kidclock/moonrise/core/NoiseSynth.kt": {
+    "mtime": 1798041697.4545825,
+    "seen": 1798041704.3678596,
+    "ast_hash": "c5d1cc96b8224994032101907c01037b",
+    "semantic_hash": ""
+  },
+  "android/app/src/main/java/com/kidclock/moonrise/core/SleepSchedule.kt": {
+    "mtime": 1798041697.4545825,
+    "seen": 1798041704.3678606,
+    "ast_hash": "993e7927dc5324691670ae39e2f166fb",
+    "semantic_hash": ""
+  },
+  "android/app/src/main/java/com/kidclock/moonrise/core/SleepTimer.kt": {
+    "mtime": 1798041697.4545825,
+    "seen": 1798041704.367861,
+    "ast_hash": "fcda9ef49003e6358f77ac06c6aae4c9",
+    "semantic_hash": ""
+  },
+  "android/app/src/main/java/com/kidclock/moonrise/core/SoundCatalog.kt": {
+    "mtime": 1798041697.4545825,
+    "seen": 1798041704.3678632,
+    "ast_hash": "4dd125e9be7d6a300a0d290f10e0a389",
+    "semantic_hash": ""
+  },
+  "android/app/src/main/java/com/kidclock/moonrise/platform/AppSettings.kt": {
+    "mtime": 1798041697.4545825,
+    "seen": 1798041704.3678641,
+    "ast_hash": "5115d685e86be78d17c21b70a34b3701",
+    "semantic_hash": ""
+  },
+  "android/app/src/main/java/com/kidclock/moonrise/platform/BatteryTracker.kt": {
+    "mtime": 1798041697.4548337,
+    "seen": 1798041704.3678648,
+    "ast_hash": "056d6a3ac83949a0b7ed762ed34add1b",
+    "semantic_hash": ""
+  },
+  "android/app/src/main/java/com/kidclock/moonrise/platform/ChimePlayer.kt": {
+    "mtime": 1798041697.4548337,
+    "seen": 1798041704.3678653,
+    "ast_hash": "1ba16683766799a5e27268f58ad20225",
+    "semantic_hash": ""
+  },
+  "android/app/src/main/java/com/kidclock/moonrise/platform/ScreenControl.kt": {
+    "mtime": 1798041697.4548337,
+    "seen": 1798041704.367866,
+    "ast_hash": "eccf7836c39929c861a4d8412cf990e5",
+    "semantic_hash": ""
+  },
+  "android/app/src/main/java/com/kidclock/moonrise/platform/SessionController.kt": {
+    "mtime": 1798041697.4548337,
+    "seen": 1798041704.367867,
+    "ast_hash": "059132b0e7cf8469bb8f16b8f9b82910",
+    "semantic_hash": ""
+  },
+  "android/app/src/main/java/com/kidclock/moonrise/platform/SoundPlayer.kt": {
+    "mtime": 1798041697.4548337,
+    "seen": 1798041704.3678677,
+    "ast_hash": "9befb3e3c33d6959748fe21481c3bb07",
+    "semantic_hash": ""
+  },
+  "android/app/src/main/java/com/kidclock/moonrise/ui/ParentHomeScreen.kt": {
+    "mtime": 1798041697.4548337,
+    "seen": 1798041704.3678687,
+    "ast_hash": "6270f6d29904d1e16b0fdb67655eb1ce",
+    "semantic_hash": ""
+  },
+  "android/app/src/main/java/com/kidclock/moonrise/ui/ScreenPinningTip.kt": {
+    "mtime": 1798041697.4550807,
+    "seen": 1798041704.3678691,
+    "ast_hash": "6b6a58970d6812d4a7b5f53f9f284a6d",
+    "semantic_hash": ""
+  },
+  "android/app/src/main/java/com/kidclock/moonrise/ui/SkyCanvas.kt": {
+    "mtime": 1798041697.4550807,
+    "seen": 1798041704.3678699,
+    "ast_hash": "f8ca16d9b6e7239df55b95dcc9868a30",
+    "semantic_hash": ""
+  },
+  "android/app/src/main/java/com/kidclock/moonrise/ui/SleepModeScreen.kt": {
+    "mtime": 1798041697.4550807,
+    "seen": 1798041704.3678708,
+    "ast_hash": "b9a52e2a59018f1ff62e352aea5be8ed",
+    "semantic_hash": ""
+  },
+  "android/app/src/main/java/com/kidclock/moonrise/ui/SleepSounds.kt": {
+    "mtime": 1798041697.4550807,
+    "seen": 1798041704.3678715,
+    "ast_hash": "d4670a4befd4cc9564854462acea5421",
+    "semantic_hash": ""
+  },
+  "android/app/src/main/java/com/kidclock/moonrise/ui/StyleScenes.kt": {
+    "mtime": 1798041697.4550807,
+    "seen": 1798041704.3678722,
+    "ast_hash": "48c7361ca5764396b2abe59f92cf4eeb",
+    "semantic_hash": ""
+  },
+  "android/app/src/main/java/com/kidclock/moonrise/ui/TonightCards.kt": {
+    "mtime": 1798041697.4550807,
+    "seen": 1798041704.367873,
+    "ast_hash": "e5591b445226b5f5950bc5bdae5ecd23",
+    "semantic_hash": ""
+  },
+  "android/app/src/main/java/com/kidclock/moonrise/ui/UnlockControls.kt": {
+    "mtime": 1798041697.4550807,
+    "seen": 1798041704.367874,
+    "ast_hash": "91ce3f9760c6be523011a478a0e39ff2",
+    "semantic_hash": ""
+  },
+  "android/app/src/test/java/com/kidclock/moonrise/core/LogicTest.kt": {
+    "mtime": 1798041697.455629,
+    "seen": 1798041704.3678746,
+    "ast_hash": "8c8b94013bb63e3c57cff495c2240043",
+    "semantic_hash": ""
+  },
+  "android/app/src/test/java/com/kidclock/moonrise/core/SoundTest.kt": {
+    "mtime": 1798041697.4556735,
+    "seen": 1798041704.3678753,
+    "ast_hash": "74ab31d0b3463a984e315926de864040",
+    "semantic_hash": ""
+  },
+  "android/build.gradle.kts": {
+    "mtime": 1798041697.4556735,
+    "seen": 1798041704.3678758,
+    "ast_hash": "03faa5b96ccee565295349355176f92d",
+    "semantic_hash": ""
+  },
+  "android/gradlew": {
+    "mtime": 1798041697.4560113,
+    "seen": 1798041704.3678768,
+    "ast_hash": "794669d78aef1dd5c7d889ef618b311a",
+    "semantic_hash": ""
+  },
+  "android/settings.gradle.kts": {
+    "mtime": 1798041697.4560113,
+    "seen": 1798041704.3678777,
+    "ast_hash": "cd4e96443860e6a3b38316df2b67d0ab",
+    "semantic_hash": ""
+  },
+  "tools/make_lullabies.py": {
+    "mtime": 1798041697.5267541,
+    "seen": 1798041704.3678782,
+    "ast_hash": "ee94625307cbcd8384022815563f091d",
+    "semantic_hash": ""
+  },
+  "tools/screenshots/android.sh": {
+    "mtime": 1798041697.5291476,
+    "seen": 1798041704.367879,
+    "ast_hash": "38d6635e6dc6ebdeab97d1efb5ea7448",
+    "semantic_hash": ""
+  },
+  "tools/screenshots/commit.sh": {
+    "mtime": 1798041697.529173,
+    "seen": 1798041704.3678796,
+    "ast_hash": "e21f5087e9e1a2715b224dedc4b40a97",
+    "semantic_hash": ""
+  },
+  "tools/screenshots/ios.sh": {
+    "mtime": 1798041697.529173,
+    "seen": 1798041704.36788,
+    "ast_hash": "6482acd40940bc17417ef497de601d81",
+    "semantic_hash": ""
+  },
+  "CLAUDE.md": {
+    "mtime": 1798041697.4530127,
+    "seen": 1798041704.367881,
+    "ast_hash": "83ff14b2fe156fb2a36609c1480f04b4",
+    "semantic_hash": ""
+  },
+  "README.md": {
+    "mtime": 1798041697.4541373,
+    "seen": 1798041704.3678818,
+    "ast_hash": "2b342e6cfc5120d7b374002a858d4078",
+    "semantic_hash": ""
+  },
+  "android/README.md": {
+    "mtime": 1798041697.45438,
+    "seen": 1798041704.3678825,
+    "ast_hash": "0a1b42f7239fa2a5514bfac80cceb656",
+    "semantic_hash": ""
+  },
+  "docs/SOUNDS.md": {
+    "mtime": 1798041697.4560113,
+    "seen": 1798041704.3678832,
+    "ast_hash": "1aa126c39ac86b85e1b3ab795456c158",
+    "semantic_hash": ""
+  },
+  "KidClockApp/Assets.xcassets/AppIcon.appiconset/AppIcon.png": {
+    "mtime": 1798041697.453293,
+    "seen": 1798041704.367884,
+    "ast_hash": "be739b336c9a6623570172dd3fb933cc",
+    "semantic_hash": ""
+  },
+  "docs/morph.png": {
+    "mtime": 1798041697.4561596,
+    "seen": 1798041704.3678846,
+    "ast_hash": "7ae6371b71f9a8218372eb84b84888c9",
+    "semantic_hash": ""
+  },
+  "screenshots/android/phone-buddy-home.png": {
+    "mtime": 1798041697.4562414,
+    "seen": 1798041704.3678854,
+    "ast_hash": "9240b779343405c65355bbc3271a4dc9",
+    "semantic_hash": ""
+  },
+  "screenshots/android/phone-buddy-night.png": {
+    "mtime": 1798041697.457248,
+    "seen": 1798041704.367886,
+    "ast_hash": "f41acf819b6e529af718beb771f327dc",
+    "semantic_hash": ""
+  },
+  "screenshots/android/phone-buddy-sun.png": {
+    "mtime": 1798041697.457248,
+    "seen": 1798041704.3678868,
+    "ast_hash": "1583dbaf1e5bc88203f3b4e13b598972",
+    "semantic_hash": ""
+  },
+  "screenshots/android/phone-buddy-warmup.png": {
+    "mtime": 1798041697.457248,
+    "seen": 1798041704.367888,
+    "ast_hash": "08fd55e14a0f2d21e398dc56f5c986ef",
+    "semantic_hash": ""
+  },
+  "screenshots/android/phone-clock-home.png": {
+    "mtime": 1798041697.457248,
+    "seen": 1798041704.3678887,
+    "ast_hash": "1c8e3b3aae19101922f4c12464ac5661",
+    "semantic_hash": ""
+  },
+  "screenshots/android/phone-clock-night.png": {
+    "mtime": 1798041697.458754,
+    "seen": 1798041704.3678892,
+    "ast_hash": "1083dfd574843ef5aa0021ad162c144e",
+    "semantic_hash": ""
+  },
+  "screenshots/android/phone-clock-sun.png": {
+    "mtime": 1798041697.458754,
+    "seen": 1798041704.3678901,
+    "ast_hash": "0c9508f680bf1e9cb12a6387b5e91676",
+    "semantic_hash": ""
+  },
+  "screenshots/android/phone-clock-warmup.png": {
+    "mtime": 1798041697.458754,
+    "seen": 1798041704.3678913,
+    "ast_hash": "f7f9a4ccea56f9f3d496896df4242938",
+    "semantic_hash": ""
+  },
+  "screenshots/android/phone-dial-home.png": {
+    "mtime": 1798041697.458754,
+    "seen": 1798041704.367892,
+    "ast_hash": "8510e0a8381b532bb4039544d17745f2",
+    "semantic_hash": ""
+  },
+  "screenshots/android/phone-dial-night.png": {
+    "mtime": 1798041697.458754,
+    "seen": 1798041704.3678927,
+    "ast_hash": "7604a7c9ce227a7e4b080c25f11ceba8",
+    "semantic_hash": ""
+  },
+  "screenshots/android/phone-dial-sun.png": {
+    "mtime": 1798041697.458754,
+    "seen": 1798041704.3678935,
+    "ast_hash": "c203b591fe2fd8443665948d1b3afd45",
+    "semantic_hash": ""
+  },
+  "screenshots/android/phone-dial-warmup.png": {
+    "mtime": 1798041697.458754,
+    "seen": 1798041704.3678942,
+    "ast_hash": "4be93c55f54edebbda7bf6e788ff827d",
+    "semantic_hash": ""
+  },
+  "screenshots/android/phone-display.png": {
+    "mtime": 1798041697.462754,
+    "seen": 1798041704.3678956,
+    "ast_hash": "56a63afcf0bee962b9835adef642b7f4",
+    "semantic_hash": ""
+  },
+  "screenshots/android/phone-home.png": {
+    "mtime": 1798041697.462754,
+    "seen": 1798041704.3678966,
+    "ast_hash": "334b87a2a643242db21ff3e99465d6c0",
+    "semantic_hash": ""
+  },
+  "screenshots/android/phone-morph.png": {
+    "mtime": 1798041697.462754,
+    "seen": 1798041704.3678975,
+    "ast_hash": "64d23bc26ddc21b4a7f0174888891344",
+    "semantic_hash": ""
+  },
+  "screenshots/android/phone-night.png": {
+    "mtime": 1798041697.462754,
+    "seen": 1798041704.3678985,
+    "ast_hash": "6078211bb3a21e72151f6ed7bdb20d0e",
+    "semantic_hash": ""
+  },
+  "screenshots/android/phone-picker.png": {
+    "mtime": 1798041697.462754,
+    "seen": 1798041704.367899,
+    "ast_hash": "c5124ccff6e7ffd9192d2122acca1b29",
+    "semantic_hash": ""
+  },
+  "screenshots/android/phone-sky-home.png": {
+    "mtime": 1798041697.462754,
+    "seen": 1798041704.3678997,
+    "ast_hash": "a8cbc22cbabebca182b14ae0de6f5102",
+    "semantic_hash": ""
+  },
+  "screenshots/android/phone-sky-night.png": {
+    "mtime": 1798041697.462754,
+    "seen": 1798041704.3679004,
+    "ast_hash": "950257748f94881d7324ba545e3adee1",
+    "semantic_hash": ""
+  },
+  "screenshots/android/phone-sky-sun.png": {
+    "mtime": 1798041697.466754,
+    "seen": 1798041704.3679013,
+    "ast_hash": "980b4a5bd8b72690fb806e68ab634066",
+    "semantic_hash": ""
+  },
+  "screenshots/android/phone-sky-warmup.png": {
+    "mtime": 1798041697.466754,
+    "seen": 1798041704.3679023,
+    "ast_hash": "d3770a41efaf0f7629f8e49d8c8f9137",
+    "semantic_hash": ""
+  },
+  "screenshots/android/phone-sounds.png": {
+    "mtime": 1798041697.466754,
+    "seen": 1798041704.367903,
+    "ast_hash": "956b7f854ae4c70ddca1bf5981666316",
+    "semantic_hash": ""
+  },
+  "screenshots/android/phone-storybook-home.png": {
+    "mtime": 1798041697.466754,
+    "seen": 1798041704.3679037,
+    "ast_hash": "ac702718d153fb93580a3051a18486ac",
+    "semantic_hash": ""
+  },
+  "screenshots/android/phone-storybook-night.png": {
+    "mtime": 1798041697.466754,
+    "seen": 1798041704.3679044,
+    "ast_hash": "90b163725f6cced12c7ea76744178d54",
+    "semantic_hash": ""
+  },
+  "screenshots/android/phone-storybook-sun.png": {
+    "mtime": 1798041697.466754,
+    "seen": 1798041704.3679054,
+    "ast_hash": "304bd5812461f47c57ce4c5f10541b0e",
+    "semantic_hash": ""
+  },
+  "screenshots/android/phone-storybook-warmup.png": {
+    "mtime": 1798041697.466754,
+    "seen": 1798041704.3679059,
+    "ast_hash": "127d98dcba9384f7539062d48f9d32a9",
+    "semantic_hash": ""
+  },
+  "screenshots/android/phone-sun.png": {
+    "mtime": 1798041697.466754,
+    "seen": 1798041704.3679068,
+    "ast_hash": "026051c04a24285aaf56c0b3cb390df8",
+    "semantic_hash": ""
+  },
+  "screenshots/android/phone-warmup.png": {
+    "mtime": 1798041697.466754,
+    "seen": 1798041704.3679073,
+    "ast_hash": "8341301e3f810bd1841ee868e6825489",
+    "semantic_hash": ""
+  },
+  "screenshots/android/tablet-buddy-home.png": {
+    "mtime": 1798041697.4707541,
+    "seen": 1798041704.367908,
+    "ast_hash": "dbf5781dd8cbdc1340f52662c370b4db",
+    "semantic_hash": ""
+  },
+  "screenshots/android/tablet-buddy-night.png": {
+    "mtime": 1798041697.4707541,
+    "seen": 1798041704.3679092,
+    "ast_hash": "17bacdf5593463975ebbda619e0349b3",
+    "semantic_hash": ""
+  },
+  "screenshots/android/tablet-buddy-sun.png": {
+    "mtime": 1798041697.4707541,
+    "seen": 1798041704.3679097,
+    "ast_hash": "a798a434f871eae8a10fb36eed749b34",
+    "semantic_hash": ""
+  },
+  "screenshots/android/tablet-buddy-warmup.png": {
+    "mtime": 1798041697.4707541,
+    "seen": 1798041704.3679104,
+    "ast_hash": "95a85736467ee16f09b4396f7e7e86a9",
+    "semantic_hash": ""
+  },
+  "screenshots/android/tablet-clock-home.png": {
+    "mtime": 1798041697.4707541,
+    "seen": 1798041704.3679113,
+    "ast_hash": "7dd1c63db2a06e0cd789b760e861b70a",
+    "semantic_hash": ""
+  },
+  "screenshots/android/tablet-clock-night.png": {
+    "mtime": 1798041697.4707541,
+    "seen": 1798041704.3679123,
+    "ast_hash": "30c881205e254ee3ad9b9569eb5a5b1b",
+    "semantic_hash": ""
+  },
+  "screenshots/android/tablet-clock-sun.png": {
+    "mtime": 1798041697.4707541,
+    "seen": 1798041704.367913,
+    "ast_hash": "ec9a8b3c3223ee6324ebe670ec441063",
+    "semantic_hash": ""
+  },
+  "screenshots/android/tablet-clock-warmup.png": {
+    "mtime": 1798041697.4707541,
+    "seen": 1798041704.3679137,
+    "ast_hash": "a235e39cfb60e02567b4a49f8d29645e",
+    "semantic_hash": ""
+  },
+  "screenshots/android/tablet-dial-home.png": {
+    "mtime": 1798041697.4707541,
+    "seen": 1798041704.3679142,
+    "ast_hash": "05953b3f5b067a89bf77b3cabcdec1b0",
+    "semantic_hash": ""
+  },
+  "screenshots/android/tablet-dial-night.png": {
+    "mtime": 1798041697.474754,
+    "seen": 1798041704.3679152,
+    "ast_hash": "d9c7c70b371f76f12fc80eec76fd961f",
+    "semantic_hash": ""
+  },
+  "screenshots/android/tablet-dial-sun.png": {
+    "mtime": 1798041697.474754,
+    "seen": 1798041704.367916,
+    "ast_hash": "3feb3137aac4883d222431d11c2b46a5",
+    "semantic_hash": ""
+  },
+  "screenshots/android/tablet-dial-warmup.png": {
+    "mtime": 1798041697.474754,
+    "seen": 1798041704.3679168,
+    "ast_hash": "bf0ef0529ef5febca094b1e3f20f08f9",
+    "semantic_hash": ""
+  },
+  "screenshots/android/tablet-display.png": {
+    "mtime": 1798041697.474754,
+    "seen": 1798041704.3679175,
+    "ast_hash": "0b1f90bf2a9959dbc2d365e1dd4f2c7d",
+    "semantic_hash": ""
+  },
+  "screenshots/android/tablet-home.png": {
+    "mtime": 1798041697.474754,
+    "seen": 1798041704.3679183,
+    "ast_hash": "c0c15c1d5281ad9aeed4287c10e77dbd",
+    "semantic_hash": ""
+  },
+  "screenshots/android/tablet-morph.png": {
+    "mtime": 1798041697.474754,
+    "seen": 1798041704.3679192,
+    "ast_hash": "4c0adb55ffd61a919301699717dd892d",
+    "semantic_hash": ""
+  },
+  "screenshots/android/tablet-night.png": {
+    "mtime": 1798041697.474754,
+    "seen": 1798041704.36792,
+    "ast_hash": "0dbbdd6522d8f10bb66866d54377823d",
+    "semantic_hash": ""
+  },
+  "screenshots/android/tablet-picker.png": {
+    "mtime": 1798041697.474754,
+    "seen": 1798041704.3679206,
+    "ast_hash": "809645b89980e76dccdca996504f508c",
+    "semantic_hash": ""
+  },
+  "screenshots/android/tablet-sky-home.png": {
+    "mtime": 1798041697.478754,
+    "seen": 1798041704.367921,
+    "ast_hash": "7733468c9ad20aa78e374bf59d77db0d",
+    "semantic_hash": ""
+  },
+  "screenshots/android/tablet-sky-night.png": {
+    "mtime": 1798041697.478754,
+    "seen": 1798041704.3679218,
+    "ast_hash": "b10c9ea2a3828c24d6ce3cf48c47860f",
+    "semantic_hash": ""
+  },
+  "screenshots/android/tablet-sky-sun.png": {
+    "mtime": 1798041697.478754,
+    "seen": 1798041704.3679228,
+    "ast_hash": "f5c6a116d536c6972239e92153c28862",
+    "semantic_hash": ""
+  },
+  "screenshots/android/tablet-sky-warmup.png": {
+    "mtime": 1798041697.478754,
+    "seen": 1798041704.3679235,
+    "ast_hash": "8b8b0743ec8cbfbef6ae9158d7736325",
+    "semantic_hash": ""
+  },
+  "screenshots/android/tablet-sounds.png": {
+    "mtime": 1798041697.478754,
+    "seen": 1798041704.367924,
+    "ast_hash": "d28f6b6f678b5fa4d3b2fcc04a51463e",
+    "semantic_hash": ""
+  },
+  "screenshots/android/tablet-storybook-home.png": {
+    "mtime": 1798041697.478754,
+    "seen": 1798041704.3679247,
+    "ast_hash": "a6da27275f6607d6d953007bb58141a6",
+    "semantic_hash": ""
+  },
+  "screenshots/android/tablet-storybook-night.png": {
+    "mtime": 1798041697.478754,
+    "seen": 1798041704.3679254,
+    "ast_hash": "022b34bc06bcc9e35718eaf29ae7df3e",
+    "semantic_hash": ""
+  },
+  "screenshots/android/tablet-storybook-sun.png": {
+    "mtime": 1798041697.478754,
+    "seen": 1798041704.3679261,
+    "ast_hash": "cf2c1548316e31b594ac80273633f7df",
+    "semantic_hash": ""
+  },
+  "screenshots/android/tablet-storybook-warmup.png": {
+    "mtime": 1798041697.478754,
+    "seen": 1798041704.3679268,
+    "ast_hash": "e5b3b2de43a62bde74e986c4aa542944",
+    "semantic_hash": ""
+  },
+  "screenshots/android/tablet-sun.png": {
+    "mtime": 1798041697.478754,
+    "seen": 1798041704.3679276,
+    "ast_hash": "209a0763259dd184d580371de3ba58ef",
+    "semantic_hash": ""
+  },
+  "screenshots/android/tablet-warmup.png": {
+    "mtime": 1798041697.478754,
+    "seen": 1798041704.367928,
+    "ast_hash": "d1b554a135db4c24f9abbef5a64dbbcb",
+    "semantic_hash": ""
+  },
+  "screenshots/ios/ipad-buddy-home.png": {
+    "mtime": 1798041697.482754,
+    "seen": 1798041704.3679287,
+    "ast_hash": "4f5b11c21a65ee15d083119dcccbc5da",
+    "semantic_hash": ""
+  },
+  "screenshots/ios/ipad-buddy-night.png": {
+    "mtime": 1798041697.4843106,
+    "seen": 1798041704.3679297,
+    "ast_hash": "86a56493e81613754e2bf099fa4f788a",
+    "semantic_hash": ""
+  },
+  "screenshots/ios/ipad-buddy-sun.png": {
+    "mtime": 1798041697.4843106,
+    "seen": 1798041704.3679304,
+    "ast_hash": "afb9f1edc720a60c461fac2f8dd7afef",
+    "semantic_hash": ""
+  },
+  "screenshots/ios/ipad-buddy-warmup.png": {
+    "mtime": 1798041697.4843106,
+    "seen": 1798041704.367931,
+    "ast_hash": "372e6a8fcfd51a70757906de916fa0d5",
+    "semantic_hash": ""
+  },
+  "screenshots/ios/ipad-clock-home.png": {
+    "mtime": 1798041697.4867542,
+    "seen": 1798041704.3679316,
+    "ast_hash": "aec0fa2228e1fc1cbbde1da9105603f8",
+    "semantic_hash": ""
+  },
+  "screenshots/ios/ipad-clock-night.png": {
+    "mtime": 1798041697.4867542,
+    "seen": 1798041704.3679326,
+    "ast_hash": "e4a3fa7ddb18cf1bcb36599c3dad5d21",
+    "semantic_hash": ""
+  },
+  "screenshots/ios/ipad-clock-sun.png": {
+    "mtime": 1798041697.4867542,
+    "seen": 1798041704.3679335,
+    "ast_hash": "8900e0596e14578b9300b909627fcc16",
+    "semantic_hash": ""
+  },
+  "screenshots/ios/ipad-clock-warmup.png": {
+    "mtime": 1798041697.4867542,
+    "seen": 1798041704.3679342,
+    "ast_hash": "7a5b26c51269c9334d2aa88c6b75b3fb",
+    "semantic_hash": ""
+  },
+  "screenshots/ios/ipad-dial-home.png": {
+    "mtime": 1798041697.4907541,
+    "seen": 1798041704.3679347,
+    "ast_hash": "04d64ac9e73015a1b8da86a27a1671bc",
+    "semantic_hash": ""
+  },
+  "screenshots/ios/ipad-dial-night.png": {
+    "mtime": 1798041697.4907541,
+    "seen": 1798041704.3679354,
+    "ast_hash": "efe2d19702014213e2d9c50672db5b92",
+    "semantic_hash": ""
+  },
+  "screenshots/ios/ipad-dial-sun.png": {
+    "mtime": 1798041697.4907541,
+    "seen": 1798041704.367936,
+    "ast_hash": "8121d958791f653dae4e1d3a708650a9",
+    "semantic_hash": ""
+  },
+  "screenshots/ios/ipad-dial-warmup.png": {
+    "mtime": 1798041697.4907541,
+    "seen": 1798041704.3679368,
+    "ast_hash": "1039c199c2ce1d6fafb7b982bcc01140",
+    "semantic_hash": ""
+  },
+  "screenshots/ios/ipad-display.png": {
+    "mtime": 1798041697.494754,
+    "seen": 1798041704.3679376,
+    "ast_hash": "61ae08be44f10527acf8953b88f8b2b2",
+    "semantic_hash": ""
+  },
+  "screenshots/ios/ipad-home.png": {
+    "mtime": 1798041697.494754,
+    "seen": 1798041704.3679383,
+    "ast_hash": "5e419d5eed01e1de7cc7e6b13e6dbb77",
+    "semantic_hash": ""
+  },
+  "screenshots/ios/ipad-morph.png": {
+    "mtime": 1798041697.494754,
+    "seen": 1798041704.3679388,
+    "ast_hash": "00d628e28d84387cf89c2fa993e3baae",
+    "semantic_hash": ""
+  },
+  "screenshots/ios/ipad-night.png": {
+    "mtime": 1798041697.494754,
+    "seen": 1798041704.3679395,
+    "ast_hash": "7edf7e94da33c52bae5db6ed4c7b0587",
+    "semantic_hash": ""
+  },
+  "screenshots/ios/ipad-picker.png": {
+    "mtime": 1798041697.498754,
+    "seen": 1798041704.3679404,
+    "ast_hash": "a2dd39134a6571d83352a2525ea634bd",
+    "semantic_hash": ""
+  },
+  "screenshots/ios/ipad-sky-home.png": {
+    "mtime": 1798041697.498754,
+    "seen": 1798041704.3679411,
+    "ast_hash": "852a59937732772bceb04b515d3f51be",
+    "semantic_hash": ""
+  },
+  "screenshots/ios/ipad-sky-night.png": {
+    "mtime": 1798041697.498754,
+    "seen": 1798041704.3679419,
+    "ast_hash": "e966cc899cff21d8bb3e45af87bdc893",
+    "semantic_hash": ""
+  },
+  "screenshots/ios/ipad-sky-sun.png": {
+    "mtime": 1798041697.498754,
+    "seen": 1798041704.3679426,
+    "ast_hash": "87b62da9dd0cda72977e2cd473dcd90e",
+    "semantic_hash": ""
+  },
+  "screenshots/ios/ipad-sky-warmup.png": {
+    "mtime": 1798041697.498754,
+    "seen": 1798041704.3679435,
+    "ast_hash": "46c803c2d9e65da5e28b94e6099d8065",
+    "semantic_hash": ""
+  },
+  "screenshots/ios/ipad-sounds.png": {
+    "mtime": 1798041697.502754,
+    "seen": 1798041704.3679442,
+    "ast_hash": "9a42e6633cb18f4822f98dff5efeac8b",
+    "semantic_hash": ""
+  },
+  "screenshots/ios/ipad-storybook-home.png": {
+    "mtime": 1798041697.502754,
+    "seen": 1798041704.367945,
+    "ast_hash": "abb9899567eddc736347a005830a0667",
+    "semantic_hash": ""
+  },
+  "screenshots/ios/ipad-storybook-night.png": {
+    "mtime": 1798041697.502754,
+    "seen": 1798041704.3679457,
+    "ast_hash": "71632ed0a085ec3470525bd6eb28d69b",
+    "semantic_hash": ""
+  },
+  "screenshots/ios/ipad-storybook-sun.png": {
+    "mtime": 1798041697.502754,
+    "seen": 1798041704.3679464,
+    "ast_hash": "b87b6d236a358b87f0cd11408d588b7c",
+    "semantic_hash": ""
+  },
+  "screenshots/ios/ipad-storybook-warmup.png": {
+    "mtime": 1798041697.5067542,
+    "seen": 1798041704.3679473,
+    "ast_hash": "f8a10905c842c59ee2242d446ba3898f",
+    "semantic_hash": ""
+  },
+  "screenshots/ios/ipad-sun.png": {
+    "mtime": 1798041697.5067542,
+    "seen": 1798041704.367948,
+    "ast_hash": "a0a580541419c00614fb0a13e6a7baa6",
+    "semantic_hash": ""
+  },
+  "screenshots/ios/ipad-warmup.png": {
+    "mtime": 1798041697.5067542,
+    "seen": 1798041704.3679488,
+    "ast_hash": "91832a3be13d04956ce9938b92faebc2",
+    "semantic_hash": ""
+  },
+  "screenshots/ios/iphone-buddy-home.png": {
+    "mtime": 1798041697.5067542,
+    "seen": 1798041704.3679492,
+    "ast_hash": "1ed3010cf99fcb3484d13d41dbfabbe9",
+    "semantic_hash": ""
+  },
+  "screenshots/ios/iphone-buddy-night.png": {
+    "mtime": 1798041697.5067542,
+    "seen": 1798041704.36795,
+    "ast_hash": "e95b2578bfa506a25a84a295a0d49c74",
+    "semantic_hash": ""
+  },
+  "screenshots/ios/iphone-buddy-sun.png": {
+    "mtime": 1798041697.5067542,
+    "seen": 1798041704.3679507,
+    "ast_hash": "a5eda3f18b4dc5848e30c29f07ef5d00",
+    "semantic_hash": ""
+  },
+  "screenshots/ios/iphone-buddy-warmup.png": {
+    "mtime": 1798041697.5067542,
+    "seen": 1798041704.3679514,
+    "ast_hash": "0d9ac7bfa7dd8e7cfdaae45be560d11f",
+    "semantic_hash": ""
+  },
+  "screenshots/ios/iphone-clock-home.png": {
+    "mtime": 1798041697.510754,
+    "seen": 1798041704.367952,
+    "ast_hash": "3154cb7133eeaf608f8ada14f6db1bad",
+    "semantic_hash": ""
+  },
+  "screenshots/ios/iphone-clock-night.png": {
+    "mtime": 1798041697.510754,
+    "seen": 1798041704.367953,
+    "ast_hash": "d4c9f9ee1d77391b671bed4358b95c13",
+    "semantic_hash": ""
+  },
+  "screenshots/ios/iphone-clock-sun.png": {
+    "mtime": 1798041697.510754,
+    "seen": 1798041704.367954,
+    "ast_hash": "1d3147bf1e21cf927a04ae09c4d7b2e5",
+    "semantic_hash": ""
+  },
+  "screenshots/ios/iphone-clock-warmup.png": {
+    "mtime": 1798041697.510754,
+    "seen": 1798041704.3679547,
+    "ast_hash": "d744c573677f6a4e9c6cfc0d70fc9020",
+    "semantic_hash": ""
+  },
+  "screenshots/ios/iphone-dial-home.png": {
+    "mtime": 1798041697.510754,
+    "seen": 1798041704.3679554,
+    "ast_hash": "f41c9feb508e0504031e5850151a230a",
+    "semantic_hash": ""
+  },
+  "screenshots/ios/iphone-dial-night.png": {
+    "mtime": 1798041697.514754,
+    "seen": 1798041704.3679562,
+    "ast_hash": "4e799b86e7e9b7072c6f7313a77c68c1",
+    "semantic_hash": ""
+  },
+  "screenshots/ios/iphone-dial-sun.png": {
+    "mtime": 1798041697.514754,
+    "seen": 1798041704.3679569,
+    "ast_hash": "f1e154a1d0788cfda464bd2248ab6ee6",
+    "semantic_hash": ""
+  },
+  "screenshots/ios/iphone-dial-warmup.png": {
+    "mtime": 1798041697.514754,
+    "seen": 1798041704.3679576,
+    "ast_hash": "136c4132801b051bf24e0568c588e682",
+    "semantic_hash": ""
+  },
+  "screenshots/ios/iphone-display.png": {
+    "mtime": 1798041697.514754,
+    "seen": 1798041704.3679585,
+    "ast_hash": "cd14ac82120f62e7e4091c819456bdb1",
+    "semantic_hash": ""
+  },
+  "screenshots/ios/iphone-home.png": {
+    "mtime": 1798041697.518754,
+    "seen": 1798041704.3679593,
+    "ast_hash": "8281e20707230855b5e03ffef21675e2",
+    "semantic_hash": ""
+  },
+  "screenshots/ios/iphone-morph.png": {
+    "mtime": 1798041697.518754,
+    "seen": 1798041704.3679616,
+    "ast_hash": "0999b27a1b9f0dbebbf22926e36d2f41",
+    "semantic_hash": ""
+  },
+  "screenshots/ios/iphone-night.png": {
+    "mtime": 1798041697.518754,
+    "seen": 1798041704.3679624,
+    "ast_hash": "82ae1419a5cddddc21b4f81fa62cfc3c",
+    "semantic_hash": ""
+  },
+  "screenshots/ios/iphone-picker.png": {
+    "mtime": 1798041697.518754,
+    "seen": 1798041704.367963,
+    "ast_hash": "a9bbcfdfa085ea720e0add7f61f84ef7",
+    "semantic_hash": ""
+  },
+  "screenshots/ios/iphone-sky-home.png": {
+    "mtime": 1798041697.518754,
+    "seen": 1798041704.3679638,
+    "ast_hash": "b6d339b13dd7a50ab73f8a1b7e00455a",
+    "semantic_hash": ""
+  },
+  "screenshots/ios/iphone-sky-night.png": {
+    "mtime": 1798041697.518754,
+    "seen": 1798041704.3679647,
+    "ast_hash": "00f716aae52f23e8e415b05af0ccfacc",
+    "semantic_hash": ""
+  },
+  "screenshots/ios/iphone-sky-sun.png": {
+    "mtime": 1798041697.518754,
+    "seen": 1798041704.3679655,
+    "ast_hash": "f6c38408c534a184d26cac59311e7e80",
+    "semantic_hash": ""
+  },
+  "screenshots/ios/iphone-sky-warmup.png": {
+    "mtime": 1798041697.522754,
+    "seen": 1798041704.3679662,
+    "ast_hash": "f646e8acd75cdf527e3953d8a2404060",
+    "semantic_hash": ""
+  },
+  "screenshots/ios/iphone-sounds.png": {
+    "mtime": 1798041697.522754,
+    "seen": 1798041704.367967,
+    "ast_hash": "da7d9a85ad4415b34200d2bd6c4f3630",
+    "semantic_hash": ""
+  },
+  "screenshots/ios/iphone-storybook-home.png": {
+    "mtime": 1798041697.5267541,
+    "seen": 1798041704.3679678,
+    "ast_hash": "39e00860e33f89ea7e9e91a17c867f18",
+    "semantic_hash": ""
+  },
+  "screenshots/ios/iphone-storybook-night.png": {
+    "mtime": 1798041697.5267541,
+    "seen": 1798041704.3679683,
+    "ast_hash": "12661770b379c4fb40da369f45aeeaee",
+    "semantic_hash": ""
+  },
+  "screenshots/ios/iphone-storybook-sun.png": {
+    "mtime": 1798041697.5267541,
+    "seen": 1798041704.367969,
+    "ast_hash": "52e8ac1ec1edee009c7284856921816a",
+    "semantic_hash": ""
+  },
+  "screenshots/ios/iphone-storybook-warmup.png": {
+    "mtime": 1798041697.5267541,
+    "seen": 1798041704.3679698,
+    "ast_hash": "5508a7532e27f1355bc3e0349641a3bc",
+    "semantic_hash": ""
+  },
+  "screenshots/ios/iphone-sun.png": {
+    "mtime": 1798041697.5267541,
+    "seen": 1798041704.3679702,
+    "ast_hash": "01d0474e4efe580b1eb2a6b50092a0bf",
+    "semantic_hash": ""
+  },
+  "screenshots/ios/iphone-warmup.png": {
+    "mtime": 1798041697.5267541,
+    "seen": 1798041704.3679712,
+    "ast_hash": "3e6e2970965a107bc2ea654364f84736",
+    "semantic_hash": ""
+  }
+}

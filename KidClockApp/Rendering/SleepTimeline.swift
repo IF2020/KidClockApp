@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// The overnight redraw schedule. Between 5-minute ticks SwiftUI does no work at all, so the
-/// GPU stays idle; the only smooth (30 fps) stretch is the final sunrise morph.
+/// GPU stays idle; the only smooth (30 fps) stretch is the 20-second sunrise at wake.
 struct SleepTimeline: TimelineSchedule {
     let schedule: SleepSchedule
     /// Seconds between overnight redraws: 300 normally, 60 when the corner clock is shown.
@@ -35,7 +35,7 @@ struct SleepTimeline: TimelineSchedule {
         // Next aligned coarse tick (e.g. on the 5-minute mark), but never skip a stage boundary.
         let t = current.timeIntervalSinceReferenceDate
         var candidate = Date(timeIntervalSinceReferenceDate: (floor(t / coarse) + 1) * coarse)
-        for boundary in [schedule.warmupStart, schedule.morphStart, schedule.wake] where boundary > current && boundary < candidate {
+        for boundary in [schedule.warmupStart, schedule.wake, schedule.sunUp] where boundary > current && boundary < candidate {
             candidate = boundary
         }
         return candidate

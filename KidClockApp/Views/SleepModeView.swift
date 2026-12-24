@@ -8,6 +8,8 @@ struct SleepModeView: View {
     @EnvironmentObject private var session: SessionController
     @State private var showPIN = false
     @State private var playedWake = false
+    @State private var returns = 0
+    @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
         let minuteTicks = settings.showDigits || settings.designStyle.needsMinuteRedraws
@@ -41,6 +43,22 @@ struct SleepModeView: View {
             .task(id: state.stage) {
                 await handleStage(state.stage)
             }
+            .task(id: schedule.keepsScreenOn(at: context.date)) {
+                session.refreshScreen()
+            }
+        }
+        // A fresh timeline after a lock or app switch, so the picture is right the moment it shows.
+        .id(returns)
+        .onChange(of: scenePhase) { phase in
+            switch phase {
+            case .active:
+                returns += 1
+                session.refreshScreen()
+            case .background:
+                ScreenControl.suspend()
+            default:
+                break
+            }
         }
         // Swallow every tap and swipe so toddlers can't change anything.
         .contentShape(Rectangle())
@@ -69,7 +87,7 @@ struct SleepModeView: View {
         .task {
             // The demo ends by itself a few seconds after the sun appears.
             guard schedule.kind == .demo else { return }
-            try? await Task.sleep(nanoseconds: UInt64((schedule.duration + 4.2) * 1_000_000_000))
+            try? await Task.sleep(nanoseconds: UInt64((schedule.duration + schedule.morph + 4.2) * 1_000_000_000))
             session.finishDemoIfNeeded()
         }
     }
@@ -85,7 +103,7 @@ struct SleepModeView: View {
         guard stage == .okToWake, !playedWake else { return }
         playedWake = true
         guard schedule.kind != .demo else { return }
-        ScreenControl.setMorning()
+        session.refreshScreen(now: max(Date(), schedule.wake))
         // The sun is up: any lullaby or noise still playing gives way to the wake sound.
         SoundPlayer.shared.stop()
         // Only chime if we reached wake time recently (not when relaunched hours later).

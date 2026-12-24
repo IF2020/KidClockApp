@@ -314,13 +314,15 @@ private fun DrawScope.drawDial(input: SceneInput) {
             topLeft = Offset(c.x - r, c.y - r), size = Size(2 * r, 2 * r), alpha = a, style = Stroke(width = lw, cap = StrokeCap.Round))
     }
     if (p < 1) drawCircle(ink, radius = lw * 0.9f, center = polar(c, p * 2 * PI, r), alpha = a)
-    // The little sun the ring is heading for.
+    // The marker the ring is heading for: a plain ring at night, with sun rays only after wake.
     val top = polar(c, 0.0, r)
     val sr = lw * 1.5f
     drawCircle(Color.Black, radius = sr * 1.6f, center = top)
-    for (i in 0 until 8) {
-        val ang = i * PI / 4
-        drawLine(ink, polar(top, ang, sr * 1.15f), polar(top, ang, sr * 1.5f), strokeWidth = max(1.5f, lw * 0.25f), cap = StrokeCap.Round, alpha = a)
+    if (input.day > 0) {
+        for (i in 0 until 8) {
+            val ang = i * PI / 4
+            drawLine(ink, polar(top, ang, sr * 1.15f), polar(top, ang, sr * 1.5f), strokeWidth = max(1.5f, lw * 0.25f), cap = StrokeCap.Round, alpha = input.day)
+        }
     }
     drawCircle(ink, radius = sr * 0.8f, center = top, alpha = a, style = Stroke(width = max(1.5f, lw * 0.3f)))
 
@@ -368,19 +370,19 @@ private fun DrawScope.drawSkyJourney(input: SceneInput) {
         val arc = Path().apply { moveTo(p0.x, p0.y); quadraticTo(ctl.x, ctl.y, p2.x, p2.y) }
         drawPath(arc, input.ink, alpha = 0.45f * na,
             style = Stroke(width = 2.dp.toPx(), cap = StrokeCap.Round, pathEffect = PathEffect.dashPathEffect(floatArrayOf(1f, 10.dp.toPx()))))
-        // The moon reaches the far hill as the warm-up starts, then sinks behind it.
+        // The moon reaches the far hill as the warm-up starts, rests there until wake, then sinks as the sun comes up.
         val t = clamp01(1 - input.state.starsRemaining).toFloat()
         val mt = 1 - t
         val moon = Offset(
             mt * mt * p0.x + 2 * mt * t * ctl.x + t * t * p2.x,
-            mt * mt * p0.y + 2 * mt * t * ctl.y + t * t * p2.y + warmth * u * 0.12f,
+            mt * mt * p0.y + 2 * mt * t * ctl.y + t * t * p2.y + day * u * 0.12f,
         )
         fillCrescent(moon, u * 0.075f, hex(0xF2C55C), na)
     }
-    if (warmth > 0) {
+    if (day > 0) {
         val y = h * 0.74f - day * h * 0.32f
         drawSun(Offset(w * 0.5f, y), u * 0.15f, hex(0xF6A623), hex(0xF6A623).copy(alpha = day), hex(0x5B3304),
-            alpha = max(day, warmth * 0.35f * a), rays = day > 0.2f)
+            alpha = day, rays = day > 0.2f)
     }
     val back = Path().apply {
         moveTo(0f, h * 0.70f)
@@ -435,26 +437,25 @@ private fun DrawScope.drawBlanket(c: Offset, s: Float, fill: Color, trim: Color,
 
 private fun DrawScope.drawBuddy(input: SceneInput, measurer: TextMeasurer) {
     val w = size.width; val h = size.height; val u = min(w, h)
-    val day = input.day; val a = input.nightAlpha; val warmth = input.state.warmth.toFloat()
+    val day = input.day; val a = input.nightAlpha
     if (day > 0) fillAll(hex(0xCDEFE3), day)
     val c = Offset(w / 2, h * 0.54f)
     val s = u * 0.24f
-    if (warmth > 0) {
-        // A sun peeks in above Pip during the warm-up and shines at wake.
-        val headroom = c.y - s * 1.01f
-        val sunC = Offset(w / 2, headroom * 0.58f)
-        val sunR = min(u * 0.085f, headroom * 0.2f) * (0.5f + 0.5f * warmth)
-        drawCircle(hex(0xFFC94A), radius = sunR, center = sunC, alpha = max(day, warmth * 0.4f * a))
-        if (day > 0) {
-            for (i in 0 until 8) {
-                val ang = i * PI / 4
-                drawLine(hex(0xFFC94A), polar(sunC, ang, sunR * 1.3f), polar(sunC, ang, sunR * 1.6f), strokeWidth = sunR * 0.14f, cap = StrokeCap.Round, alpha = day)
-            }
+    // A moon hangs above Pip all night; the sun takes its place at wake.
+    val headroom = c.y - s * 1.01f
+    val sunC = Offset(w / 2, headroom * 0.58f)
+    val sunR = min(u * 0.085f, headroom * 0.2f)
+    if (day > 0) {
+        drawCircle(hex(0xFFC94A), radius = sunR, center = sunC, alpha = day)
+        for (i in 0 until 8) {
+            val ang = i * PI / 4
+            drawLine(hex(0xFFC94A), polar(sunC, ang, sunR * 1.3f), polar(sunC, ang, sunR * 1.6f), strokeWidth = sunR * 0.14f, cap = StrokeCap.Round, alpha = day)
         }
     }
     if (day < 1) {
         val na = (1 - day) * a
         drawNightStars(input.litStars, hex(0x5A4C9A), na)
+        fillCrescent(sunC, sunR, hex(0xF2C55C), na)
         drawZzz(measurer, Offset(c.x + s * 0.95f, c.y - s * 1.45f), u * 0.08f, hex(0x6A5CB0).copy(alpha = na))
     }
     if (day > 0) {
@@ -535,6 +536,13 @@ private fun DrawScope.drawClockScene(input: SceneInput, measurer: TextMeasurer) 
     val day = input.day; val a = input.nightAlpha
     if (day > 0) fillAll(hex(0xFFF6DA), day)
     val c = Offset(size.width / 2, size.height / 2)
+    // Not every child can read a clock yet, so the moon and sun sit beside the face:
+    // above it when the screen is tall, to its left when it is wide.
+    val room = max(size.width, size.height) / 2 - u * 0.43f
+    val spotR = min(u * 0.11f, room * 0.34f)
+    val spot = if (size.height >= size.width) Offset(size.width / 2, room * 0.62f) else Offset(room * 0.5f, size.height / 2)
+    if (day < 1) fillCrescent(spot, spotR, input.ink, (1 - day) * a)
+    if (day > 0) drawSun(spot, spotR * 0.62f, hex(0xFFB21E), hex(0xF3A04A), hex(0x1F3B5A), alpha = day)
     val from = minutesOfDay(input.warmupStart); val to = minutesOfDay(input.wake); val now = minutesOfDay(input.now)
     if (day < 1) drawClockFace(measurer, c, u * 0.38f, input.ink, input.ink, input.ink, from, to, now, alpha = (1 - day) * a)
     if (day > 0) drawClockFace(measurer, c, u * 0.38f, hex(0x1F3B5A), hex(0xFFB21E), hex(0xF3A04A), from, to, now, alpha = day)

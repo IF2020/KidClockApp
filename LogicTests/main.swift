@@ -34,7 +34,7 @@ check(wakeTue == date(2026, 12, 15, 6, 45), "02:00 Tue should wake 06:45 same da
 let start = date(2026, 12, 14, 19, 0)
 let wake = date(2026, 12, 15, 6, 45)
 let night = SleepSchedule.night(from: start, until: wake)
-check(night.warmup == 30 * 60 && night.morph == 5 * 60, "night uses 30 min warm-up and 5 min morph")
+check(night.warmup == 30 * 60 && night.morph == 20, "night uses 30 min warm-up and a 20 s sunrise")
 
 var s = night.state(at: start)
 check(s.stage == .deepNight && s.litStars(of: 8) == 8 && s.morph == 0 && s.warmth == 0, "bedtime: all stars, moon")
@@ -45,23 +45,37 @@ check(s.litStars(of: 8) == 4, "halfway through stage 1 → 4 of 8 stars, got \(s
 s = night.state(at: wake.addingTimeInterval(-20 * 60))
 check(s.stage == .warmup && s.litStars(of: 8) == 0 && abs(s.warmth - 1.0 / 3.0) < 0.001 && s.morph == 0, "20 min before wake: warming, no stars")
 
-s = night.state(at: wake.addingTimeInterval(-150))
-check(abs(s.morph - 0.5) < 0.001, "2.5 min before wake: halfway through morph, got \(s.morph)")
-check(night.needsSmoothAnimation(at: wake.addingTimeInterval(-150)), "morph window animates smoothly")
+// The rule for the child: never any sun before wake time, not even a hint of one.
+for minutesBefore in stride(from: 0.01, through: 705, by: 0.5) {
+    let early = night.state(at: wake.addingTimeInterval(-minutesBefore * 60))
+    check(early.morph == 0 && early.stage != .okToWake, "still a moon \(minutesBefore) min before wake")
+}
+s = night.state(at: wake.addingTimeInterval(10))
+check(abs(s.morph - 0.5) < 0.001, "10 s after wake: sun half up, got \(s.morph)")
+check(night.needsSmoothAnimation(at: wake) && night.needsSmoothAnimation(at: wake.addingTimeInterval(19)), "sunrise animates smoothly")
+check(!night.needsSmoothAnimation(at: wake.addingTimeInterval(-1)), "no animation before wake")
+check(!night.needsSmoothAnimation(at: wake.addingTimeInterval(21)), "animation stops once the sun is up")
+check(night.keepsScreenOn(at: wake.addingTimeInterval(2 * 3600)), "screen held on two hours after wake")
+check(!night.keepsScreenOn(at: wake.addingTimeInterval(3 * 3600)), "screen may lock three hours after wake")
 check(!night.needsSmoothAnimation(at: start.addingTimeInterval(3600)), "deep night does not animate")
 
 s = night.state(at: wake)
-check(s.stage == .okToWake && s.morph == 1 && s.warmth == 1, "wake time: sun")
+check(s.stage == .okToWake && s.morph == 0 && s.warmth == 1, "wake time: sunrise begins")
+check(night.state(at: night.sunUp).morph == 1, "sun fully up 20 s after wake")
 
 // Nap schedule proportions.
 let nap = SleepSchedule.nap(from: start, duration: 45 * 60)
-check(nap.warmup == 11.25 * 60 && nap.morph == 5 * 60, "45 min nap: warm-up 11.25 min, morph 5 min")
+check(nap.warmup == 11.25 * 60 && nap.morph == 20, "45 min nap: warm-up 11.25 min, sunrise 20 s")
 
 // Demo is exactly 10 seconds.
 let demo = SleepSchedule.demo(from: start)
-check(demo.duration == 10, "demo lasts 10 s")
+check(demo.sunUp == start.addingTimeInterval(10), "demo lasts 10 s")
 check(demo.state(at: start.addingTimeInterval(3)).litStars(of: 6) == 3, "demo halfway through night: half the stars")
-check(demo.state(at: start.addingTimeInterval(10)).stage == .okToWake, "demo ends on the sun")
+check(demo.state(at: start.addingTimeInterval(10)).morph == 1, "demo ends on the sun")
+
+// Starting a few minutes before wake time still wakes the same morning.
+check(WakeCalculator.nextWake(after: date(2026, 12, 15, 6, 40), weekdayMinutes: 405, weekendMinutes: 435, calendar: cal)
+      == date(2026, 12, 15, 6, 45), "06:40 Tue wakes at 06:45 the same day")
 
 // Burn-in shift stays within 2 px and changes every 15 min.
 let o1 = BurnInShift.offset(at: start)
@@ -72,18 +86,36 @@ check(o1.x != o2.x || o1.y != o2.y, "shift moves every 15 min")
 // Battery receipt texts from the spec.
 let snap = BatterySnapshot(startLevel: 0.80, startTimestamp: start, wasUnpluggedOnly: true)
 let r = BatteryReceipt.make(from: snap, endLevel: 0.78, end: start.addingTimeInterval(10 * 3600 + 15 * 60))
-check(r.text == "Sleep Cycle: 10h 15m • Battery used: 2% (Eco-OLED)", "unplugged text, got \(r.text)")
+check(r.text == "Sleep Cycle: 10h 15m • Battery used: 2%", "unplugged text, got \(r.text)")
 check(r.isEfficient, "2% counts as efficient")
 
 let plugged = BatteryReceipt.make(from: BatterySnapshot(startLevel: 0.5, startTimestamp: start, wasUnpluggedOnly: false),
                                   endLevel: 0.9, end: start.addingTimeInterval(10 * 3600 + 15 * 60))
-check(plugged.text == "Sleep Cycle: 10h 15m • Eco-OLED Active (Zero Blue Light)", "plugged text, got \(plugged.text)")
+check(plugged.text == "Sleep Cycle: 10h 15m • Plugged in", "plugged text, got \(plugged.text)")
 
 let heavy = BatteryReceipt.make(from: snap, endLevel: 0.70, end: start.addingTimeInterval(3600))
 check(heavy.batteryDelta == 10 && !heavy.isEfficient, "10% is not efficient")
 
 let charged = BatteryReceipt.make(from: snap, endLevel: 0.95, end: start.addingTimeInterval(3600))
 check(charged.batteryDelta == 0, "delta never negative")
+
+// Will the battery last? 11 h at the assumed 2.5% an hour plus 5 in reserve is 33%.
+let elevenHours: TimeInterval = 11 * 3600
+check(BatteryForecast.needed(for: elevenHours, measuredDrain: 0) == 33, "first-night estimate")
+check(BatteryForecast.needed(for: elevenHours, measuredDrain: 1) == 16, "estimate from this device's own nights")
+check(BatteryForecast.needed(for: elevenHours, measuredDrain: 20) == 100, "never asks for more than a full battery")
+check(BatteryForecast.warning(level: 0.20, pluggedIn: false, duration: elevenHours, measuredDrain: 0)?.contains("20%") == true, "20% unplugged warns")
+check(BatteryForecast.warning(level: 0.20, pluggedIn: true, duration: elevenHours, measuredDrain: 0) == nil, "no warning when charging")
+check(BatteryForecast.warning(level: 0.33, pluggedIn: false, duration: elevenHours, measuredDrain: 0) == nil, "no warning with enough charge")
+check(BatteryForecast.warning(level: nil, pluggedIn: false, duration: elevenHours, measuredDrain: 0) == nil, "no warning when the level is unknown")
+func used(_ percent: Int, hours: Double, unplugged: Bool = true) -> BatteryReceipt {
+    BatteryReceipt(elapsed: hours * 3600, batteryDelta: percent, wasUnpluggedOnly: unplugged)
+}
+check(BatteryForecast.learn(from: used(20, hours: 10), previous: 0) == 2, "learns 2% an hour")
+check(BatteryForecast.learn(from: used(40, hours: 10), previous: 2) == 4, "a worse night counts at once")
+check(BatteryForecast.learn(from: used(20, hours: 10), previous: 4) == 3, "a better night counts by half")
+check(BatteryForecast.learn(from: used(20, hours: 10, unplugged: false), previous: 0) == nil, "charging nights teach nothing")
+check(BatteryForecast.learn(from: used(5, hours: 1), previous: 0) == nil, "short sessions teach nothing")
 
 
 // MARK: Sleep sounds

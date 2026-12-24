@@ -17,6 +17,9 @@ enum class SessionKind { NIGHT, NAP, DEMO }
 /**
  * A single sleep session: when it started, when the child may get up, and how long
  * the pre-wake warm-up and the moon-to-sun morph last.
+ *
+ * The rule the child learns is "moon means stay in bed, sun means get up", so nothing sun-shaped
+ * may appear before [wake]. The warm-up only changes the moon's colour.
  */
 data class SleepSchedule(
     val kind: SessionKind,
@@ -24,12 +27,13 @@ data class SleepSchedule(
     val wake: Long,
     /** Stage 2 length (spec: 30 minutes before wake for a night). */
     val warmup: Long,
-    /** Length of the final smooth moon-to-sun morph, which ends exactly at wake. */
+    /** Length of the smooth moon-to-sun morph, which starts exactly at wake. */
     val morph: Long,
 ) {
     val duration: Long get() = wake - start
     val warmupStart: Long get() = wake - warmup
-    val morphStart: Long get() = wake - morph
+    /** When the sun is fully up. */
+    val sunUp: Long get() = wake + morph
 
     fun state(now: Long): NightState {
         val stage1Length = max(1L, warmupStart - start).toDouble()
@@ -37,7 +41,7 @@ data class SleepSchedule(
 
         val starsRemaining = clamp01(1 - elapsed / stage1Length)
         val warmth = if (warmup > 0) clamp01((now - warmupStart).toDouble() / warmup) else if (now >= wake) 1.0 else 0.0
-        val morphT = if (morph > 0) clamp01((now - morphStart).toDouble() / morph) else if (now >= wake) 1.0 else 0.0
+        val morphT = if (morph > 0) clamp01((now - wake).toDouble() / morph) else if (now >= wake) 1.0 else 0.0
 
         val stage = when {
             now >= wake -> NightStage.OK_TO_WAKE
@@ -48,17 +52,26 @@ data class SleepSchedule(
     }
 
     /**
-     * True while the screen should animate smoothly (the final morph window), false while
+     * True while the screen should animate smoothly (the short sunrise after wake), false while
      * it can sleep between 5-minute updates.
      */
     fun needsSmoothAnimation(now: Long): Boolean {
         if (kind == SessionKind.DEMO) return true
-        return now >= morphStart - 1_000 && now <= wake + 1_000
+        return now in wake..sunUp
     }
+
+    /** True through the night and the first hours of the morning. */
+    fun keepsScreenOn(now: Long): Boolean = now < wake + MORNING_SCREEN_ON
 
     companion object {
         const val NIGHT_WARMUP: Long = 30 * 60_000L
-        const val NIGHT_MORPH: Long = 5 * 60_000L
+        const val NIGHT_MORPH: Long = 20_000L
+
+        /**
+         * How long after wake the app holds the screen on. Later than this the phone may lock as
+         * usual, so a forgotten phone doesn't burn its battery all day.
+         */
+        const val MORNING_SCREEN_ON: Long = 3 * 3_600_000L
 
         /** A full night that ends at [wake]. */
         fun night(start: Long, wake: Long): SleepSchedule {
@@ -76,9 +89,9 @@ data class SleepSchedule(
             return SleepSchedule(SessionKind.NAP, start, start + duration, warm, morph)
         }
 
-        /** The 10-second bedtime demo: 6 s of night with stars going out, 2 s of warm-up, 2 s of morph. */
+        /** The 10-second bedtime demo: 6 s of night with stars going out, 2 s of warm-up, 2 s of sunrise. */
         fun demo(start: Long): SleepSchedule =
-            SleepSchedule(SessionKind.DEMO, start, start + 10_000, 4_000, 2_000)
+            SleepSchedule(SessionKind.DEMO, start, start + 8_000, 2_000, 2_000)
     }
 }
 
@@ -91,7 +104,7 @@ data class NightState(
     val starsRemaining: Double,
     /** 0 before the warm-up, 1 at wake: drives the colour shift toward gold. */
     val warmth: Double,
-    /** 0 = sleeping moon, 1 = smiling sun. */
+    /** 0 = sleeping moon, 1 = smiling sun. Always 0 before wake. */
     val morph: Double,
 ) {
     /** How many of [total] countdown stars are still lit. */
@@ -113,7 +126,7 @@ object WakeCalculator {
         weekdayMinutes: Int,
         weekendMinutes: Int,
         zone: ZoneId = ZoneId.systemDefault(),
-        minimumLead: Long = 15 * 60_000L,
+        minimumLead: Long = 60_000L,
     ): Long {
         val today = Instant.ofEpochMilli(now).atZone(zone).toLocalDate()
         for (offset in 0..7) {
@@ -143,7 +156,7 @@ object BurnInShift {
 
 /**
  * The overnight redraw schedule. Between 5-minute ticks nothing is drawn at all, so the GPU
- * stays idle; the only smooth (30 fps) stretch is the final sunrise morph.
+ * stays idle; the only smooth (30 fps) stretch is the 20-second sunrise at wake.
  */
 object SleepTimeline {
     const val SMOOTH_INTERVAL: Long = 33
@@ -153,7 +166,7 @@ object SleepTimeline {
         if (schedule.needsSmoothAnimation(current)) return current + SMOOTH_INTERVAL
         // Next aligned coarse tick (e.g. on the 5-minute mark), but never skip a stage boundary.
         var candidate = ((floor(current.toDouble() / coarse).toLong()) + 1) * coarse
-        for (boundary in listOf(schedule.warmupStart, schedule.morphStart - 1_000, schedule.wake)) {
+        for (boundary in listOf(schedule.warmupStart, schedule.wake, schedule.sunUp)) {
             if (boundary > current && boundary < candidate) candidate = boundary
         }
         return candidate

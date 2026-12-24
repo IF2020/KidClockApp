@@ -322,7 +322,7 @@ struct DialScene: View {
             if p < 1 {
                 ctx.fill(circlePath(polar(c, p * 2 * .pi, R), lw * 0.9), with: .color(ink.opacity(a)))
             }
-            // The little sun the ring is heading for.
+            // The marker the ring is heading for: a plain ring at night, with sun rays only after wake.
             let top = polar(c, 0, R)
             let sr = lw * 1.5
             ctx.fill(circlePath(top, sr * 1.6), with: .color(.black))
@@ -332,7 +332,7 @@ struct DialScene: View {
                 rays.move(to: polar(top, ang, sr * 1.15))
                 rays.addLine(to: polar(top, ang, sr * 1.5))
             }
-            ctx.stroke(rays, with: .color(ink.opacity(a)), style: StrokeStyle(lineWidth: max(1.5, lw * 0.25), lineCap: .round))
+            ctx.stroke(rays, with: .color(ink.opacity(input.day)), style: StrokeStyle(lineWidth: max(1.5, lw * 0.25), lineCap: .round))
             ctx.stroke(circlePath(top, sr * 0.8), with: .color(ink.opacity(a)), lineWidth: max(1.5, lw * 0.3))
 
             // Moon → sun in the middle, reusing the Classic morph.
@@ -386,14 +386,15 @@ struct SkyJourneyScene: View {
                 // Where the moon is: how far through the night we are (it reaches the far hill as the warm-up starts).
                 let t: CGFloat = CGFloat(clamp01(1 - input.state.starsRemaining))
                 var moon = bezierPoint(p0, ctl, p2, t)
-                let sink: CGFloat = CGFloat(warmth) * u * 0.12
+                // It rests on the far hill until wake, then sinks as the sun comes up.
+                let sink: CGFloat = CGFloat(day) * u * 0.12
                 moon.y += sink
                 fillCrescent(night, center: moon, r: u * 0.075, color: hexColor(0xF2C55C))
             }
 
-            if warmth > 0 {
+            if day > 0 {
                 var sun = ctx
-                sun.opacity = max(day, warmth * 0.35 * a)
+                sun.opacity = day
                 let rise: CGFloat = CGFloat(day) * h * 0.32
                 let sunCenter = CGPoint(x: w * 0.5, y: h * 0.74 - rise)
                 let rayColor: Color = hexColor(0xF6A623).opacity(day)
@@ -471,14 +472,13 @@ struct BuddyScene: View {
 
             let c = CGPoint(x: w / 2, y: h * 0.54)
             let s = u * 0.24
-            // A sun peeks in above Pip during the warm-up and shines at wake.
-            let warmth = input.state.warmth
-            if warmth > 0 {
-                let headroom = c.y - s * 1.01
-                let sunC = CGPoint(x: w / 2, y: headroom * 0.58)
-                let sunR = min(u * 0.085, headroom * 0.2) * CGFloat(0.5 + 0.5 * warmth)
+            // A moon hangs above Pip all night; the sun takes its place at wake.
+            let headroom = c.y - s * 1.01
+            let sunC = CGPoint(x: w / 2, y: headroom * 0.58)
+            let sunR = min(u * 0.085, headroom * 0.2)
+            if day > 0 {
                 var sun = ctx
-                sun.opacity = max(day, warmth * 0.4 * a)
+                sun.opacity = day
                 sun.fill(circlePath(sunC, sunR), with: .color(hexColor(0xFFC94A)))
                 var rays = Path()
                 for i in 0..<8 {
@@ -486,13 +486,14 @@ struct BuddyScene: View {
                     rays.move(to: polar(sunC, ang, sunR * 1.3))
                     rays.addLine(to: polar(sunC, ang, sunR * 1.6))
                 }
-                sun.stroke(rays, with: .color(hexColor(0xFFC94A).opacity(day)), style: StrokeStyle(lineWidth: sunR * 0.14, lineCap: .round))
+                sun.stroke(rays, with: .color(hexColor(0xFFC94A)), style: StrokeStyle(lineWidth: sunR * 0.14, lineCap: .round))
             }
 
             if day < 1 {
                 var night = ctx
                 night.opacity = (1 - day) * a
                 drawNightStars(night, size: size, lit: input.litStars, color: hexColor(0x5A4C9A))
+                fillCrescent(night, center: sunC, r: sunR, color: hexColor(0xF2C55C))
                 zzz(night, at: CGPoint(x: c.x + s * 1.05, y: c.y - s * 1.2), size: u * 0.08, color: hexColor(0x6A5CB0))
             }
             if day > 0 {
@@ -580,17 +581,32 @@ struct ClockScene: View {
                 bg.opacity = day
                 bg.fill(Path(CGRect(x: -8, y: -8, width: w + 16, height: h + 16)), with: .color(hexColor(0xFFF6DA)))
             }
+            // Not every child can read a clock yet, so the moon and sun sit beside the face.
+            let spot = skySpot(size)
             if day < 1 {
                 var night = ctx
                 night.opacity = (1 - day) * a
+                fillCrescent(night, center: spot.center, r: spot.radius, color: input.ink)
                 drawClock(night, size: size, ink: input.ink, sunFill: input.ink, band: input.ink, u: u)
             }
             if day > 0 {
                 var morning = ctx
                 morning.opacity = day
+                drawSun(morning, center: spot.center, r: spot.radius * 0.62, fill: hexColor(0xFFB21E),
+                        ray: hexColor(0xF3A04A), line: hexColor(0x1F3B5A))
                 drawClock(morning, size: size, ink: hexColor(0x1F3B5A), sunFill: hexColor(0xFFB21E), band: hexColor(0xF3A04A), u: u)
             }
         }
+    }
+
+    /// Above the clock when the screen is tall, to its left when it is wide.
+    private func skySpot(_ size: CGSize) -> (center: CGPoint, radius: CGFloat) {
+        let u = min(size.width, size.height)
+        let room = (max(size.width, size.height) / 2) - u * 0.43
+        let radius = min(u * 0.11, room * 0.34)
+        return size.height >= size.width
+            ? (CGPoint(x: size.width / 2, y: room * 0.62), radius)
+            : (CGPoint(x: room * 0.5, y: size.height / 2), radius)
     }
 
     private func minutes(_ d: Date) -> Int {

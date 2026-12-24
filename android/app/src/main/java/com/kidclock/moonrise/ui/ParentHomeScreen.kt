@@ -112,9 +112,18 @@ fun ParentHomeScreen(settings: AppSettings, session: SessionController, requestR
         }
     }
 
+    // Starts straight away, unless the battery looks too low to reach wake time.
+    var pendingStart by remember { mutableStateOf<PendingStart?>(null) }
+    fun checkThenStart(duration: Long, begin: () -> Unit) {
+        val start = {
+            begin()
+            SoundPlayer.startForSleepMode(settings)
+        }
+        val warning = session.startWarning(settings, duration)
+        if (warning == null) start() else pendingStart = PendingStart(warning, start)
+    }
     val startNight: () -> Unit = {
-        session.startNight(settings)
-        SoundPlayer.startForSleepMode(settings)
+        checkThenStart(session.nextWake(settings) - System.currentTimeMillis()) { session.startNight(settings) }
     }
 
     LazyColumn(
@@ -176,10 +185,7 @@ fun ParentHomeScreen(settings: AppSettings, session: SessionController, requestR
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
                     for (minutes in listOf(45, 60, 90, 120)) {
                         OutlinedButton(
-                            onClick = {
-                                session.startNap(minutes)
-                                SoundPlayer.startForSleepMode(settings)
-                            },
+                            onClick = { checkThenStart(minutes * 60_000L) { session.startNap(minutes) } },
                             modifier = Modifier.weight(1f).heightIn(min = 48.dp).semantics { contentDescription = "Start a $minutes minute nap" },
                             contentPadding = PaddingValues(4.dp),
                         ) { Text(napLabel(minutes), maxLines = 1) }
@@ -302,8 +308,21 @@ fun ParentHomeScreen(settings: AppSettings, session: SessionController, requestR
         )
     }
 
+    pendingStart?.let { pending ->
+        AlertDialog(
+            onDismissRequest = { pendingStart = null },
+            title = { Text("Will it last until the sun?") },
+            text = { Text(pending.warning) },
+            confirmButton = { TextButton(onClick = { pendingStart = null; pending.start() }) { Text("Start anyway") } },
+            dismissButton = { TextButton(onClick = { pendingStart = null }) { Text("Not yet") } },
+        )
+    }
+
     if (showPinningTip) ScreenPinningTip(onDismiss = { showPinningTip = false })
 }
+
+/** A night or nap waiting for the parent to read a battery warning. */
+private class PendingStart(val warning: String, val start: () -> Unit)
 
 @Composable
 internal fun Section(title: String, footer: String? = null, content: @Composable () -> Unit) {
@@ -404,7 +423,7 @@ private fun WakeTimeDialog(title: String, minutes: Int, is24: Boolean, onDismiss
     )
 }
 
-/** "Sleep Cycle: 10h 15m • Battery used: 2% (Eco-OLED)" */
+/** "Sleep Cycle: 10h 15m • Battery used: 12%" */
 @Composable
 private fun ReceiptBanner(receipt: BatteryReceipt) {
     Card(

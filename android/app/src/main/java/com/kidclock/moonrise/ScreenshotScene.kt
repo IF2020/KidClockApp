@@ -19,7 +19,7 @@ enum class ScreenshotScene {
         return when (this) {
             NIGHT -> SleepSchedule.night(now - 2 * h, now + 8 * h)
             WARMUP -> SleepSchedule.night(now - 9 * h, now + 15 * 60_000L)
-            MORPH -> SleepSchedule.night(now - 10 * h, now + 140_000L)
+            MORPH -> SleepSchedule.night(now - 10 * h, now - 2_000L)
             SUN -> SleepSchedule.night(now - 11 * h, now - h)
             DEMO -> SleepSchedule.demo(now - 60_000L)
             else -> null

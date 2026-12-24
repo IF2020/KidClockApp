@@ -27,10 +27,36 @@ final class SessionController: ObservableObject {
     // MARK: Starting
 
     func startNight(settings: AppSettings, now: Date = Date()) {
-        let wake = WakeCalculator.nextWake(after: now,
-                                           weekdayMinutes: settings.weekdayWakeMinutes,
-                                           weekendMinutes: settings.weekendWakeMinutes)
-        begin(.night(from: now, until: wake))
+        begin(.night(from: now, until: Self.nextWake(settings: settings, now: now)))
+    }
+
+    static func nextWake(settings: AppSettings, now: Date = Date()) -> Date {
+        WakeCalculator.nextWake(after: now,
+                                weekdayMinutes: settings.weekdayWakeMinutes,
+                                weekendMinutes: settings.weekendWakeMinutes)
+    }
+
+    /// Anything that could stop the clock reaching the sun, to show before starting. Nil when all is well.
+    func startWarning(settings: AppSettings, duration: TimeInterval) -> String? {
+        let battery = BatteryTracker.read()
+        var parts: [String] = []
+        if let low = BatteryForecast.warning(level: battery.level, pluggedIn: battery.pluggedIn,
+                                             duration: duration, measuredDrain: settings.drainPerHour) {
+            parts.append(low)
+        }
+        // iOS power saving can lock the screen even though the app asks it to stay on.
+        if ProcessInfo.processInfo.isLowPowerModeEnabled {
+            parts.append("Low Power Mode is on and may turn the screen off during the night. You can turn it off in Settings, under Battery.")
+        }
+        return parts.isEmpty ? nil : parts.joined(separator: "\n\n")
+    }
+
+    /// Sets brightness and auto-lock for this moment of the session. Called at each change of stage
+    /// and whenever the app comes back to the front, because locking the device resets both.
+    func refreshScreen(now: Date = Date()) {
+        guard let schedule, ScreenshotScene.current == nil else { return }
+        ScreenControl.apply(dimHardware: schedule.kind != .demo, morning: now >= schedule.wake,
+                            keepAwake: schedule.keepsScreenOn(at: now))
     }
 
     func startNap(minutes: Int, now: Date = Date()) {
@@ -40,7 +66,7 @@ final class SessionController: ObservableObject {
     func startDemo(now: Date = Date()) {
         receipt = nil
         schedule = .demo(from: now)
-        ScreenControl.enterSleepMode(dimHardware: false)
+        refreshScreen(now: now)
     }
 
     private func begin(_ newSchedule: SleepSchedule) {
@@ -52,7 +78,7 @@ final class SessionController: ObservableObject {
             self.snapshot?.wasUnpluggedOnly = false
             self.persist()
         }
-        ScreenControl.enterSleepMode(dimHardware: true)
+        refreshScreen(now: newSchedule.start)
         persist()
     }
 
@@ -74,6 +100,7 @@ final class SessionController: ObservableObject {
             if end.pluggedIn { snap.wasUnpluggedOnly = false }
             let r = BatteryReceipt.make(from: snap, endLevel: end.level, end: now)
             receipt = r
+            if let rate = BatteryForecast.learn(from: r, previous: settings.drainPerHour) { settings.drainPerHour = rate }
             let reachedSun = now >= current.wake
             if current.kind == .night && reachedSun && r.isEfficient {
                 settings.efficientMornings += 1
@@ -89,7 +116,7 @@ final class SessionController: ObservableObject {
 
     /// Demo sessions end by themselves a few seconds after the sun appears.
     func finishDemoIfNeeded(now: Date = Date()) {
-        guard let s = schedule, s.kind == .demo, now >= s.wake.addingTimeInterval(4) else { return }
+        guard let s = schedule, s.kind == .demo, now >= s.sunUp.addingTimeInterval(4) else { return }
         schedule = nil
         ScreenControl.exitSleepMode()
     }
@@ -114,6 +141,8 @@ final class SessionController: ObservableObject {
               s.kind != .demo,
               Date() < s.wake.addingTimeInterval(6 * 3600) else {
             clearPersisted()
+            // If the app was killed during an old night, the screen may still be at 1%.
+            ScreenControl.exitSleepMode()
             return
         }
         schedule = s
@@ -126,6 +155,6 @@ final class SessionController: ObservableObject {
             self?.snapshot?.wasUnpluggedOnly = false
             self?.persist()
         }
-        ScreenControl.enterSleepMode(dimHardware: true)
+        refreshScreen()
     }
 }

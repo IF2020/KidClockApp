@@ -75,7 +75,6 @@ struct SkyView: View {
                 .offset(burnInOffset)
             }
         }
-        .drawingGroup(opaque: true)
         .accessibilityElement()
         .accessibilityLabel(accessibilityText)
     }

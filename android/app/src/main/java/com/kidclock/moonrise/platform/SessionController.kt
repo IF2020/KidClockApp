@@ -16,6 +16,9 @@ import com.kidclock.moonrise.core.WakeCalculator
 class SessionController(context: Context, private val prefs: SharedPreferences) {
     var schedule by mutableStateOf<SleepSchedule?>(null)
         private set
+    /** A charger is attached. Kept up to date while a session runs. */
+    var isCharging by mutableStateOf(false)
+        private set
     var receipt by mutableStateOf<BatteryReceipt?>(null)
     /** Set when the third efficient morning completes; the parent screen asks for a review. */
     var shouldRequestReview by mutableStateOf(false)
@@ -28,8 +31,9 @@ class SessionController(context: Context, private val prefs: SharedPreferences) 
     // Starting
 
     /** Debug screenshot runs only (see ScreenshotScene): show a moment of a night without recording it. */
-    fun showForScreenshot(s: SleepSchedule) {
+    fun showForScreenshot(s: SleepSchedule, charging: Boolean) {
         receipt = null
+        isCharging = charging
         schedule = s
     }
 
@@ -50,21 +54,26 @@ class SessionController(context: Context, private val prefs: SharedPreferences) 
 
     fun startDemo(now: Long = System.currentTimeMillis()) {
         receipt = null
+        isCharging = battery.read().second
         schedule = SleepSchedule.demo(now)
     }
 
     private fun begin(newSchedule: SleepSchedule) {
         receipt = null
+        isCharging = battery.read().second
         schedule = newSchedule
         snapshot = battery.begin(newSchedule.start)
-        watchCharging()
+        watchCharger()
         persist()
     }
 
-    private fun watchCharging() {
-        battery.watchForCharging {
-            snapshot = snapshot?.copy(wasUnpluggedOnly = false)
-            persist()
+    private fun watchCharger() {
+        battery.watchCharger { pluggedIn ->
+            isCharging = pluggedIn
+            if (pluggedIn) {
+                snapshot = snapshot?.copy(wasUnpluggedOnly = false)
+                persist()
+            }
         }
     }
 
@@ -136,7 +145,8 @@ class SessionController(context: Context, private val prefs: SharedPreferences) 
             val level = prefs.getFloat(K_LEVEL, -1f)
             snapshot = BatterySnapshot(level.takeIf { it >= 0 }, prefs.getLong(K_SNAP_START, s.start), prefs.getBoolean(K_UNPLUGGED, false))
         }
-        watchCharging()
+        isCharging = battery.read().second
+        watchCharger()
     }
 
     private companion object {

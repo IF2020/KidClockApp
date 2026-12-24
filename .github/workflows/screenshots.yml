@@ -8,6 +8,7 @@ on:
       platform: { description: "ios, android or both", default: both }
       scenes: { description: "Classic screens to capture (blank = all)", default: "" }
       styles: { description: "Looks to capture (blank = all)", default: "" }
+      charging: { description: "true = the lively screens, saved as *-lively.png", default: "" }
       style_scenes: { description: "Screens per look (blank = all)", default: "" }
   push:
     branches: ["claude/project-thread-3em2w8", "claude/project-thread-f6azo0"]
@@ -24,6 +25,7 @@ env:
   SCENES: ${{ inputs.scenes }}
   STYLES: ${{ inputs.styles }}
   STYLE_SCENES: ${{ inputs.style_scenes }}
+  CHARGING: ${{ inputs.charging }}
 
 jobs:
   ios:

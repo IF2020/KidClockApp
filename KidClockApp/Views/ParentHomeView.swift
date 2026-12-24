@@ -144,6 +144,14 @@ struct ParentHomeView: View {
                 }
                 Slider(value: $settings.strokeOpacity, in: 0.01...1) { Text("Moon brightness") }
             }
+            Toggle(isOn: $settings.livelyWhenCharging) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Livelier pictures while charging")
+                    Text("Glowing, gently moving scenes. On battery the screen stays simple, to last the night.")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                }
+            }
             StyledSkyView(style: style, input: previewInput)
                 .frame(height: 180)
                 .frame(maxWidth: .infinity)

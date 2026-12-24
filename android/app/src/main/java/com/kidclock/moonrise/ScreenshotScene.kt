@@ -34,11 +34,16 @@ enum class ScreenshotScene {
         var style: DesignStyle? = null
             private set
 
+        /** `--ez charging true` shows the lively screens. */
+        var charging = false
+            private set
+
         fun readFrom(activity: Activity) {
             val debuggable = activity.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0
             val name = activity.intent?.getStringExtra("scene") ?: return
             if (!debuggable) return
             current = entries.firstOrNull { it.name.equals(name, ignoreCase = true) }
+            charging = activity.intent?.getBooleanExtra("charging", false) == true
             style = DesignStyle.fromName(activity.intent?.getStringExtra("style"))
         }
     }

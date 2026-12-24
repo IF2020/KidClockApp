@@ -7,7 +7,7 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 
 /**
- * Window-level screen controls: 1% brightness overnight, the panel's slowest refresh rate, no screen timeout, hidden system bars,
+ * Window-level screen controls: 1% brightness overnight (5% while charging), the panel's slowest refresh rate, no screen timeout, hidden system bars,
  * and optional screen pinning so a toddler can't leave the app. Brightness is a per-window
  * override, so it needs no permission and the system setting comes back as soon as we exit.
  */
@@ -15,6 +15,9 @@ object ScreenControl {
     const val NIGHT_BRIGHTNESS = 0.01f
     /** Raised slightly once the sun is up so the morning signal is visible in daylight. */
     const val MORNING_BRIGHTNESS = 0.2f
+    /** While charging there is power to spare, but the room should still be dark enough to sleep in. */
+    const val LIVELY_NIGHT_BRIGHTNESS = 0.05f
+    const val LIVELY_MORNING_BRIGHTNESS = 0.4f
 
     fun enterSleepMode(activity: Activity, dimHardware: Boolean, pinScreen: Boolean) {
         val window = activity.window
@@ -28,10 +31,11 @@ object ScreenControl {
         if (pinScreen) runCatching { activity.startLockTask() }
     }
 
-    fun setMorning(activity: Activity) {
-        val current = activity.window.attributes.screenBrightness
-        if (current in 0f..MORNING_BRIGHTNESS) setBrightness(activity, MORNING_BRIGHTNESS)
-    }
+    fun setLevel(activity: Activity, morning: Boolean, lively: Boolean) = setBrightness(
+        activity,
+        if (lively) (if (morning) LIVELY_MORNING_BRIGHTNESS else LIVELY_NIGHT_BRIGHTNESS)
+        else (if (morning) MORNING_BRIGHTNESS else NIGHT_BRIGHTNESS),
+    )
 
     /** Hours after the sun came up the phone may lock by itself again. */
     fun setKeepAwake(activity: Activity, on: Boolean) {

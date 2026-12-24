@@ -12,6 +12,10 @@ xcodebuild build -project KidClockApp.xcodeproj -scheme KidClockApp -configurati
   -destination 'generic/platform=iOS Simulator' -derivedDataPath build/ios CODE_SIGNING_ALLOWED=NO -quiet
 APP=build/ios/Build/Products/Debug-iphonesimulator/KidClockApp.app
 
+# CHARGING=true captures the lively screens shown while charging.
+EXTRA=""; SUFFIX=""
+if [ "${CHARGING:-}" = true ]; then EXTRA="-MRCharging YES"; SUFFIX="-lively"; fi
+
 shoot() { # $1 = device name pattern, $2 = file prefix
   local udid
   udid=$(xcrun simctl list devices available -j | python3 -c "
@@ -32,16 +36,16 @@ for k in reversed(ios):
   xcrun simctl install "$udid" "$APP"
   for s in $SCENES; do
     xcrun simctl terminate "$udid" com.kidclock.moonrise 2>/dev/null || true
-    xcrun simctl launch "$udid" com.kidclock.moonrise -MRScene "$s"
+    xcrun simctl launch "$udid" com.kidclock.moonrise -MRScene "$s" $EXTRA
     sleep "${WAIT:-8}"
-    xcrun simctl io "$udid" screenshot "$OUT/$2-$s.png"
+    xcrun simctl io "$udid" screenshot "$OUT/$2-$s$SUFFIX.png"
   done
   for st in $STYLES; do
     for s in $STYLE_SCENES; do
       xcrun simctl terminate "$udid" com.kidclock.moonrise 2>/dev/null || true
-      xcrun simctl launch "$udid" com.kidclock.moonrise -MRScene "$s" -MRStyle "$st"
+      xcrun simctl launch "$udid" com.kidclock.moonrise -MRScene "$s" -MRStyle "$st" $EXTRA
       sleep 5
-      xcrun simctl io "$udid" screenshot "$OUT/$2-$st-$s.png"
+      xcrun simctl io "$udid" screenshot "$OUT/$2-$st-$s$SUFFIX.png"
     done
   done
   xcrun simctl shutdown "$udid" || true

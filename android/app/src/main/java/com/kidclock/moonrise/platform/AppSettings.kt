@@ -20,6 +20,8 @@ class AppSettings(private val prefs: SharedPreferences) {
     var starCount by intPref("starCount", 8)
     /** Software dimming of the artwork, 0.01..1. */
     var strokeOpacity by floatPref("strokeOpacity", 0.6f)
+    /** Show the richer, moving screens while the device is charging. */
+    var livelyWhenCharging by boolPref("livelyWhenCharging", true)
     var nightColor by enumPref("nightColor", NightColor.AMBER)
     var wakeSound by enumPref("wakeSound", WakeSound.SILENT)
     /** Sleep sounds: what to play (a SoundChoice id), the timer, volume, and whether it starts with Sleep Mode. */

@@ -223,6 +223,11 @@ fun ParentHomeScreen(settings: AppSettings, session: SessionController, requestR
                     Text("Moon brightness", Modifier.weight(1f))
                     Text("${(settings.strokeOpacity * 100).roundToInt()}%", color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
+                SwitchRow(
+                    "Livelier pictures while charging",
+                    settings.livelyWhenCharging,
+                    detail = "Glowing, gently moving scenes. On battery the screen stays simple, to last the night.",
+                ) { settings.livelyWhenCharging = it }
                 Slider(value = settings.strokeOpacity, onValueChange = { settings.strokeOpacity = it }, valueRange = 0.01f..1f)
                 val previewNow = System.currentTimeMillis()
                 StyledSky(
@@ -365,7 +370,7 @@ private fun napLabel(minutes: Int) = when (minutes) {
 }
 
 @Composable
-internal fun SwitchRow(label: String, checked: Boolean, onChange: (Boolean) -> Unit) {
+internal fun SwitchRow(label: String, checked: Boolean, detail: String? = null, onChange: (Boolean) -> Unit) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
@@ -373,7 +378,12 @@ internal fun SwitchRow(label: String, checked: Boolean, onChange: (Boolean) -> U
             .heightIn(min = 48.dp)
             .toggleable(value = checked, onValueChange = onChange, role = Role.Switch),
     ) {
-        Text(label, Modifier.weight(1f).padding(end = 12.dp))
+        Column(Modifier.weight(1f).padding(end = 12.dp)) {
+            Text(label)
+            if (detail != null) {
+                Text(detail, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
         Switch(checked = checked, onCheckedChange = null)
     }
 }

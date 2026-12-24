@@ -10,11 +10,16 @@ struct SleepModeView: View {
     @State private var playedWake = false
     @State private var returns = 0
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         let minuteTicks = settings.showDigits || settings.designStyle.needsMinuteRedraws
-        TimelineView(SleepTimeline(schedule: schedule, coarseInterval: minuteTicks ? 60 : 300)) { context in
+        let lively = session.isLively
+        TimelineView(SleepTimeline(schedule: schedule, coarseInterval: minuteTicks ? 60 : 300,
+                                   lively: lively && !reduceMotion)) { context in
             let state = schedule.state(at: context.date)
+            // With Reduce Motion on, the lively picture is a still.
+            let time: Double? = lively ? (reduceMotion ? 3 : context.date.timeIntervalSince(schedule.start)) : nil
             let shift = BurnInShift.offset(at: context.date)
             ZStack {
                 StyledSkyView(style: settings.designStyle,
@@ -27,11 +32,13 @@ struct SleepModeView: View {
                                                 dim: schedule.kind == .demo ? max(settings.strokeOpacity, 0.8) : settings.strokeOpacity,
                                                 starsEnabled: settings.starsEnabled,
                                                 starCount: settings.starCount,
-                                                burnIn: CGSize(width: shift.x, height: shift.y)))
+                                                burnIn: CGSize(width: shift.x, height: shift.y),
+                                                time: time))
 
                 if settings.showDigits && schedule.kind != .demo {
                     CornerClock(date: context.date,
-                                color: SkyView.strokeColor(for: state, night: settings.nightColor),
+                                color: lively ? hexColor(state.morph > 0.5 ? 0x2B2540 : LivelyPalette.ink(settings.nightColor))
+                                    : SkyView.strokeColor(for: state, night: settings.nightColor),
                                 opacity: max(0.25, settings.strokeOpacity))
                         .offset(x: shift.x, y: shift.y)
                 }
@@ -48,12 +55,12 @@ struct SleepModeView: View {
             }
         }
         // A fresh timeline after a lock or app switch, so the picture is right the moment it shows.
-        .id(returns)
+        .id("\(returns) \(lively)")
         .onChange(of: scenePhase) { phase in
             switch phase {
             case .active:
                 returns += 1
-                session.refreshScreen()
+                session.returnedToFront()
             case .background:
                 ScreenControl.suspend()
             default:
@@ -95,7 +102,8 @@ struct SleepModeView: View {
     /// Barely there at night; easy to find once the sun is up.
     private var padlockColor: Color {
         // Near-black already stands out on the bright mornings.
-        playedWake && !settings.designStyle.brightMorning ? Color(white: 0.45) : Color(white: 0.12)
+        if session.isLively { return Color(white: playedWake ? 0.2 : 0.35) }
+        return playedWake && !settings.designStyle.brightMorning ? Color(white: 0.45) : Color(white: 0.12)
     }
 
     @MainActor

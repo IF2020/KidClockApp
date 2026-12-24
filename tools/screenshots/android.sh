@@ -8,6 +8,10 @@ SCENES="${SCENES:-home receipt sounds picker display night warmup morph sun}"
 STYLES="${STYLES:-storybook dial sky buddy clock}"
 STYLE_SCENES="${STYLE_SCENES:-home display night warmup sun demo}"
 
+# CHARGING=true captures the lively screens shown while charging.
+EXTRA=""; SUFFIX=""
+if [ "${CHARGING:-}" = true ]; then EXTRA="--ez charging true"; SUFFIX="-lively"; fi
+
 adb install -r "$APK"
 # Clean status bar: demo mode with a fixed clock and full battery.
 adb shell settings put global sysui_demo_allowed 1
@@ -26,16 +30,16 @@ adb shell settings put secure immersive_mode_confirmations confirmed
 
 for s in $SCENES; do
   adb shell am force-stop com.kidclock.moonrise
-  adb shell am start -W -n com.kidclock.moonrise/.MainActivity --es scene "$s"
+  adb shell am start -W -n com.kidclock.moonrise/.MainActivity --es scene "$s" $EXTRA
   sleep 6
-  adb exec-out screencap -p > "$OUT/$PREFIX-$s.png"
+  adb exec-out screencap -p > "$OUT/$PREFIX-$s$SUFFIX.png"
 done
 for st in $STYLES; do
   for s in $STYLE_SCENES; do
     adb shell am force-stop com.kidclock.moonrise
-    adb shell am start -W -n com.kidclock.moonrise/.MainActivity --es scene "$s" --es style "$st"
+    adb shell am start -W -n com.kidclock.moonrise/.MainActivity --es scene "$s" --es style "$st" $EXTRA
     sleep 5
-    adb exec-out screencap -p > "$OUT/$PREFIX-$st-$s.png"
+    adb exec-out screencap -p > "$OUT/$PREFIX-$st-$s$SUFFIX.png"
   done
 done
 ls -la "$OUT"

@@ -37,15 +37,6 @@ object LivelyPalette {
     /** Morning sky for the two looks that keep a black morning on battery. */
     const val DAY_TOP = 0x4C6FB0
     const val DAY_BOTTOM = 0xF7B267
-
-    /** The sky's colour at a height (0 = top, 1 = bottom), for covering something up without a visible patch. */
-    fun sky(input: SceneInput, y: Double): Color = rgbColor(
-        SkyPalette.mix(
-            SkyPalette.mix(top(input.nightColor), bottom(input.nightColor), y),
-            SkyPalette.mix(DAY_TOP, DAY_BOTTOM, y),
-            input.day.toDouble(),
-        ),
-    )
 }
 
 private fun DrawScope.fillSky(top: Int, bottom: Int, alpha: Float) = drawRect(
@@ -64,7 +55,7 @@ fun DrawScope.fillHalo(c: Offset, r: Float, color: Color, strength: Float) {
 
 private class CloudSpec(val y: Float, val s: Float, val period: Double, val offset: Double)
 
-private val CLOUDS = listOf(CloudSpec(0.15f, 0.085f, 260.0, 0.1), CloudSpec(0.31f, 0.06f, 340.0, 0.55), CloudSpec(0.23f, 0.07f, 420.0, 0.8))
+private val CLOUDS = listOf(CloudSpec(0.15f, 0.085f, 260.0, 0.1), CloudSpec(0.07f, 0.06f, 340.0, 0.55), CloudSpec(0.23f, 0.07f, 420.0, 0.8))
 
 /** Three clouds drifting right. Each is a single path, so its puffs don't show through each other. */
 fun DrawScope.drawClouds(t: Double, color: Color, alpha: Float) {
@@ -117,6 +108,14 @@ fun DrawScope.drawLivelySky(input: SceneInput, t: Double, brightMorning: Boolean
         fillSky(LivelyPalette.DAY_TOP, LivelyPalette.DAY_BOTTOM, day)
         drawClouds(t, Color.White, 0.55f * day)
     }
+}
+
+/** Hills and fireflies along the bottom, for the looks whose battery version floats on black. [top] is where the grass starts. */
+fun DrawScope.drawMeadow(day: Float, top: Float, t: Double) {
+    val d = 1 - top
+    drawPath(hillPath(top + 0.15f * d, 0.25f, top - 0.3f * d, 0.5f, top + 0.1f * d, 0.78f, top + 0.5f * d, 1f, top), mixHex(0x1C1730, 0x8DBF73, day))
+    drawPath(hillPath(top + 0.6f * d, 0.55f, top + 0.2f * d, 1f, top + 0.5f * d), mixHex(0x130F22, 0x5F9A55, day))
+    drawFireflies(t, 1 - day)
 }
 
 /** A few fireflies wandering over the hills. They go to bed when the sun gets up. */
@@ -192,6 +191,7 @@ fun DrawScope.drawLivelyMoonSun(c: Offset, side: Float, input: SceneInput, t: Do
 /** Classic, while charging. */
 fun DrawScope.drawLivelyClassic(input: SceneInput, t: Double) {
     drawLivelySky(input, t, brightMorning = false)
+    drawMeadow(input.day, 0.86f, t)
     val u = min(size.width, size.height)
     val r = u * 0.30f
     val c = Offset(size.width / 2, size.height / 2)

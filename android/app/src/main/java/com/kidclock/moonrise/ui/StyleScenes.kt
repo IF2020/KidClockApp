@@ -239,9 +239,17 @@ internal fun DrawScope.drawZzz(measurer: TextMeasurer, at: Offset, px: Float, co
 private fun DrawScope.fillAll(color: Color, alpha: Float) =
     drawRect(color, topLeft = Offset(-8f, -8f), size = Size(size.width + 16f, size.height + 16f), alpha = alpha)
 
-private fun DrawScope.hills(back: Path, front: Path, backColor: Color, frontColor: Color) {
-    drawPath(back, backColor)
-    drawPath(front, frontColor)
+/**
+ * A hill filling the screen below its top edge, in fractions of the screen: the height at the left,
+ * then for each curve its control point and its end. Runs past the edges, to cover the burn-in shift.
+ */
+internal fun DrawScope.hillPath(left: Float, vararg curves: Float): Path {
+    val w = size.width; val h = size.height
+    return Path().apply {
+        moveTo(-8f, h + 8); lineTo(-8f, h * left); lineTo(0f, h * left)
+        for (i in curves.indices step 4) quadraticTo(w * curves[i], h * curves[i + 1], w * curves[i + 2], h * curves[i + 3])
+        lineTo(w + 8, h * curves.last()); lineTo(w + 8, h + 8); close()
+    }
 }
 
 // endregion
@@ -274,12 +282,7 @@ private fun DrawScope.drawStorybook(input: SceneInput, measurer: TextMeasurer, t
         if (t != null) fillHalo(sc, u * 0.42f, hex(0xFFC23D), 0.6f * day)
         drawSun(sc, u * 0.16f, hex(0xFFB938), hex(0xE8931F), hex(0x2B2540), alpha = day, spin = (t ?: 0.0) * 0.12)
     }
-    val back = Path().apply {
-        moveTo(0f, h * 0.80f)
-        quadraticTo(w * 0.28f, h * 0.70f, w * 0.53f, h * 0.78f)
-        quadraticTo(w * 0.78f, h * 0.84f, w, h * 0.76f)
-        lineTo(w, h + 8); lineTo(0f, h + 8); close()
-    }
+    val back = hillPath(0.80f, 0.28f, 0.70f, 0.53f, 0.78f, 0.78f, 0.84f, 1f, 0.76f)
     drawPath(back, mixHex(if (t == null) 0x0C0F1E else 0x1C1730, 0x7DB36A, day))
 
     val hw = u * 0.2f; val hx = w * 0.36f; val hb = h * 0.785f
@@ -311,9 +314,7 @@ private fun DrawScope.drawStorybook(input: SceneInput, measurer: TextMeasurer, t
         }
         drawPath(bird, ink, alpha = day, style = Stroke(width = 3.dp.toPx(), cap = StrokeCap.Round))
     }
-    val front = Path().apply {
-        moveTo(0f, h * 0.90f); quadraticTo(w * 0.4f, h * 0.82f, w, h * 0.88f); lineTo(w, h + 8); lineTo(0f, h + 8); close()
-    }
+    val front = hillPath(0.90f, 0.4f, 0.82f, 1f, 0.88f)
     drawPath(front, mixHex(if (t == null) 0x080A14 else 0x130F22, 0x5E9A50, day))
     if (t != null) drawFireflies(t, 1 - day)
 }
@@ -329,24 +330,30 @@ private fun DrawScope.drawDial(input: SceneInput, t: Double?) {
     val r = u * 0.40f
     val lw = max(4.dp.toPx(), u * 0.022f) * (1 + input.day * 0.6f)
     val ink = input.ink
-    drawCircle(ink, radius = r, center = c, alpha = 0.2f * a, style = Stroke(width = lw))
+    val sr = lw * 1.5f
+    if (t != null) drawMeadow(input.day, 0.86f, t)
+    // The ring leaves a gap at the top for the marker, so the sky shows through behind it.
+    val gap = (sr * 1.6f / r) * 180f / PI.toFloat()
+    val ringTL = Offset(c.x - r, c.y - r); val ringSize = Size(2 * r, 2 * r)
+    drawArc(ink, startAngle = -90f + gap, sweepAngle = 360f - 2 * gap, useCenter = false, topLeft = ringTL, size = ringSize,
+        alpha = 0.2f * a, style = Stroke(width = lw))
     val p = input.progress.toFloat()
-    if (p > 0) {
+    val tipShows = 360f * p > gap && 360f * p < 360f - gap
+    val sweep = min(360f * p, 360f - gap) - gap
+    if (sweep > 0) {
         if (t != null) {
             for ((width, glow) in listOf(3.4f to 0.13f, 2.1f to 0.16f)) {
-                drawArc(ink, startAngle = -90f, sweepAngle = 360f * p, useCenter = false, topLeft = Offset(c.x - r, c.y - r),
-                    size = Size(2 * r, 2 * r), alpha = glow * a, style = Stroke(width = lw * width, cap = StrokeCap.Round))
+                drawArc(ink, startAngle = -90f + gap, sweepAngle = sweep, useCenter = false, topLeft = ringTL, size = ringSize,
+                    alpha = glow * a, style = Stroke(width = lw * width))
             }
         }
-        drawArc(ink, startAngle = -90f, sweepAngle = 360f * p, useCenter = false,
-            topLeft = Offset(c.x - r, c.y - r), size = Size(2 * r, 2 * r), alpha = a, style = Stroke(width = lw, cap = StrokeCap.Round))
+        drawArc(ink, startAngle = -90f + gap, sweepAngle = sweep, useCenter = false, topLeft = ringTL, size = ringSize,
+            alpha = a, style = Stroke(width = lw))
     }
-    if (p < 1 && t != null) fillHalo(polar(c, p * 2 * PI, r), lw * (4 + Ambient.breath(t).toFloat()), ink, 0.55f * a)
-    if (p < 1) drawCircle(ink, radius = lw * 0.9f, center = polar(c, p * 2 * PI, r), alpha = a)
+    if (tipShows && t != null) fillHalo(polar(c, p * 2 * PI, r), lw * (4 + Ambient.breath(t).toFloat()), ink, 0.55f * a)
+    if (tipShows) drawCircle(ink, radius = lw * 0.9f, center = polar(c, p * 2 * PI, r), alpha = a)
     // The marker the ring is heading for: a plain ring at night, with sun rays only after wake.
     val top = polar(c, 0.0, r)
-    val sr = lw * 1.5f
-    drawCircle(if (t == null) Color.Black else LivelyPalette.sky(input, (top.y / h).toDouble()), radius = sr * 1.6f, center = top)
     if (input.day > 0) {
         for (i in 0 until 8) {
             val ang = i * PI / 4
@@ -421,16 +428,8 @@ private fun DrawScope.drawSkyJourney(input: SceneInput, live: Double?) {
         drawSun(Offset(w * 0.5f, y), u * 0.15f, hex(0xF6A623), hex(0xF6A623).copy(alpha = day), hex(0x5B3304),
             alpha = day, rays = day > 0.2f, spin = (live ?: 0.0) * 0.12)
     }
-    val back = Path().apply {
-        moveTo(0f, h * 0.70f)
-        quadraticTo(w * 0.2f, h * 0.62f, w * 0.45f, h * 0.68f)
-        quadraticTo(w * 0.75f, h * 0.74f, w, h * 0.67f)
-        lineTo(w, h + 8); lineTo(0f, h + 8); close()
-    }
-    val front = Path().apply {
-        moveTo(0f, h * 0.80f); quadraticTo(w * 0.55f, h * 0.70f, w, h * 0.78f); lineTo(w, h + 8); lineTo(0f, h + 8); close()
-    }
-    hills(back, front, mixHex(if (live == null) 0x0A0C14 else 0x1C1730, 0x8DBF73, day), mixHex(if (live == null) 0x06070C else 0x130F22, 0x5F9A55, day))
+    drawPath(hillPath(0.70f, 0.2f, 0.62f, 0.45f, 0.68f, 0.75f, 0.74f, 1f, 0.67f), mixHex(if (live == null) 0x0A0C14 else 0x1C1730, 0x8DBF73, day))
+    drawPath(hillPath(0.80f, 0.55f, 0.70f, 1f, 0.78f), mixHex(if (live == null) 0x06070C else 0x130F22, 0x5F9A55, day))
     if (live != null) drawFireflies(live, 1 - day)
 }
 
@@ -489,6 +488,7 @@ private fun DrawScope.drawBuddy(input: SceneInput, measurer: TextMeasurer, t: Do
     val wave = if (t == null) 0f else sin(t * 2.6).toFloat()
     val c = Offset(w / 2, h * 0.54f - bounce)
     val s = u * 0.24f * (1 + 0.014f * breath * (1 - day))
+    if (t != null) drawMeadow(day, 0.54f + 0.23f * u / h, t)
     // A moon hangs above Pip all night; the sun takes its place at wake.
     val headroom = h * 0.54f - u * 0.2424f
     val sunC = Offset(w / 2, headroom * 0.58f)
@@ -591,6 +591,7 @@ private fun DrawScope.drawClockScene(input: SceneInput, measurer: TextMeasurer, 
             drawSparkles(t, 0.8f * day)
         }
     }
+    if (t != null) drawMeadow(day, 0.86f, t)
     val c = Offset(size.width / 2, size.height / 2)
     // Not every child can read a clock yet, so the moon and sun sit beside the face:
     // above it when the screen is tall, to its left when it is wide.

@@ -13,12 +13,6 @@ enum LivelyPalette {
     /// Morning sky for the two looks that keep a black morning on battery.
     static let dayTop: UInt32 = 0x4C6FB0
     static let dayBottom: UInt32 = 0xF7B267
-
-    /// The sky's colour at a height (0 = top, 1 = bottom), for covering something up without a visible patch.
-    static func sky(_ input: SceneInput, at y: Double) -> Color {
-        RGB(hex: top(input.nightColor)).mixed(with: RGB(hex: bottom(input.nightColor)), y)
-            .mixed(with: RGB(hex: dayTop).mixed(with: RGB(hex: dayBottom), y), input.day).color
-    }
 }
 
 private func fillSky(_ ctx: GraphicsContext, _ size: CGSize, top: UInt32, bottom: UInt32) {
@@ -37,7 +31,7 @@ func fillHalo(_ ctx: GraphicsContext, center c: CGPoint, r: CGFloat, color: Colo
 func drawClouds(_ ctx: GraphicsContext, size: CGSize, time t: Double, color: Color) {
     let u = min(size.width, size.height)
     let clouds: [(y: CGFloat, s: CGFloat, period: Double, offset: Double)] =
-        [(0.15, 0.085, 260, 0.1), (0.31, 0.06, 340, 0.55), (0.23, 0.07, 420, 0.8)]
+        [(0.15, 0.085, 260, 0.1), (0.07, 0.06, 340, 0.55), (0.23, 0.07, 420, 0.8)]
     for cloud in clouds {
         let s = u * cloud.s
         let across = CGFloat(Ambient.loop(t, period: cloud.period, offset: cloud.offset))
@@ -92,6 +86,17 @@ func drawLivelySky(_ ctx: GraphicsContext, size: CGSize, input: SceneInput, time
         fillSky(morning, size, top: LivelyPalette.dayTop, bottom: LivelyPalette.dayBottom)
         drawClouds(morning, size: size, time: t, color: .white.opacity(0.55))
     }
+}
+
+/// Hills and fireflies along the bottom, for the looks whose battery version floats on black.
+/// `top` is where the grass starts, as a fraction of the height.
+func drawMeadow(_ ctx: GraphicsContext, size: CGSize, day: Double, top: CGFloat, time: Double) {
+    let d: CGFloat = 1 - top
+    let back = hillPath(size, left: top + 0.15 * d, [(0.25, top - 0.3 * d, 0.5, top + 0.1 * d), (0.78, top + 0.5 * d, 1, top)])
+    let front = hillPath(size, left: top + 0.6 * d, [(0.55, top + 0.2 * d, 1, top + 0.5 * d)])
+    ctx.fill(back, with: .color(mixColor(0x1C1730, 0x8DBF73, day)))
+    ctx.fill(front, with: .color(mixColor(0x130F22, 0x5F9A55, day)))
+    drawFireflies(ctx, size: size, time: time, strength: 1 - day)
 }
 
 /// A few fireflies wandering over the hills. They go to bed when the sun gets up.
@@ -159,6 +164,7 @@ struct LivelyClassicScene: View {
         Canvas { ctx, size in
             ctx.translateBy(x: input.burnIn.width, y: input.burnIn.height)
             drawLivelySky(ctx, size: size, input: input, time: time, brightMorning: false)
+            drawMeadow(ctx, size: size, day: input.day, top: 0.86, time: time)
             let rect = CGRect(origin: .zero, size: size)
             let width = SkyView.lineWidth(for: size)
             ctx.stroke(CountdownStars(total: input.starCount, lit: input.litStars).path(in: rect),

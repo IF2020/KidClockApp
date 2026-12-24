@@ -218,6 +218,23 @@ func zzz(_ ctx: GraphicsContext, at p: CGPoint, size: CGFloat, color: Color) {
              at: CGPoint(x: p.x + size * 0.8, y: p.y - size * 0.9))
 }
 
+/// A hill filling the screen below its top edge, in fractions of the screen: the height at the left,
+/// then each curve's control point and end. Runs past the edges, to cover the burn-in shift.
+func hillPath(_ size: CGSize, left: CGFloat, _ curves: [(cx: CGFloat, cy: CGFloat, x: CGFloat, y: CGFloat)]) -> Path {
+    let w = size.width, h = size.height
+    var p = Path()
+    p.move(to: CGPoint(x: -8, y: h + 8))
+    p.addLine(to: CGPoint(x: -8, y: h * left))
+    p.addLine(to: CGPoint(x: 0, y: h * left))
+    for q in curves {
+        p.addQuadCurve(to: CGPoint(x: w * q.x, y: h * q.y), control: CGPoint(x: w * q.cx, y: h * q.cy))
+    }
+    p.addLine(to: CGPoint(x: w + 8, y: h * (curves.last?.y ?? left)))
+    p.addLine(to: CGPoint(x: w + 8, y: h + 8))
+    p.closeSubpath()
+    return p
+}
+
 // MARK: - 1 Storybook
 
 /// A picture-book scene: a sleeping moon in a nightcap over a little house; at wake the sky turns
@@ -271,11 +288,7 @@ struct StorybookScene: View {
             }
 
             // Hills and the little house, night colours turning to day colours.
-            var back = Path()
-            back.move(to: CGPoint(x: 0, y: h * 0.80))
-            back.addQuadCurve(to: CGPoint(x: w * 0.53, y: h * 0.78), control: CGPoint(x: w * 0.28, y: h * 0.70))
-            back.addQuadCurve(to: CGPoint(x: w, y: h * 0.76), control: CGPoint(x: w * 0.78, y: h * 0.84))
-            back.addLine(to: CGPoint(x: w, y: h + 8)); back.addLine(to: CGPoint(x: 0, y: h + 8)); back.closeSubpath()
+            let back = hillPath(size, left: 0.80, [(0.28, 0.70, 0.53, 0.78), (0.78, 0.84, 1, 0.76)])
             ctx.fill(back, with: .color(mixColor(input.time == nil ? 0x0C0F1E : 0x1C1730, 0x7DB36A, day)))
 
             let hw = u * 0.2, hx = w * 0.36, hb = h * 0.785
@@ -312,10 +325,7 @@ struct StorybookScene: View {
                 outline.stroke(bird, with: .color(ink), style: StrokeStyle(lineWidth: 3, lineCap: .round))
             }
 
-            var front = Path()
-            front.move(to: CGPoint(x: 0, y: h * 0.90))
-            front.addQuadCurve(to: CGPoint(x: w, y: h * 0.88), control: CGPoint(x: w * 0.4, y: h * 0.82))
-            front.addLine(to: CGPoint(x: w, y: h + 8)); front.addLine(to: CGPoint(x: 0, y: h + 8)); front.closeSubpath()
+            let front = hillPath(size, left: 0.90, [(0.4, 0.82, 1, 0.88)])
             ctx.fill(front, with: .color(mixColor(input.time == nil ? 0x080A14 : 0x130F22, 0x5E9A50, day)))
             if let time = input.time { drawFireflies(ctx, size: size, time: time, strength: 1 - day) }
         }
@@ -340,19 +350,28 @@ struct DialScene: View {
             let lw = max(4, u * 0.022) * (1 + CGFloat(input.day) * 0.6)
             let ink = input.ink
             if let time = input.time { drawLivelySky(ctx, size: size, input: input, time: time, brightMorning: false) }
+            if let time = input.time { drawMeadow(ctx, size: size, day: input.day, top: 0.86, time: time) }
 
-            ctx.stroke(circlePath(c, R), with: .color(ink.opacity(0.2 * a)), lineWidth: lw)
-            let p = input.progress
-            if p > 0 {
+            // The ring leaves a gap at the top for the marker, so the sky shows through behind it.
+            let sr = lw * 1.5
+            let gap = Double(sr * 1.6 / R) * 180 / .pi
+            func ring(to end: Double) -> Path {
                 var arc = Path()
-                arc.addArc(center: c, radius: R, startAngle: .degrees(-90), endAngle: .degrees(-90 + 360 * p), clockwise: false)
-                if input.time != nil {
-                    ctx.stroke(arc, with: .color(ink.opacity(0.13 * a)), style: StrokeStyle(lineWidth: lw * 3.4, lineCap: .round))
-                    ctx.stroke(arc, with: .color(ink.opacity(0.16 * a)), style: StrokeStyle(lineWidth: lw * 2.1, lineCap: .round))
-                }
-                ctx.stroke(arc, with: .color(ink.opacity(a)), style: StrokeStyle(lineWidth: lw, lineCap: .round))
+                arc.addArc(center: c, radius: R, startAngle: .degrees(-90 + gap), endAngle: .degrees(-90 + end), clockwise: false)
+                return arc
             }
-            if p < 1 {
+            ctx.stroke(ring(to: 360 - gap), with: .color(ink.opacity(0.2 * a)), lineWidth: lw)
+            let p = input.progress
+            let tip = 360 * p
+            if tip > gap {
+                let arc = ring(to: min(tip, 360 - gap))
+                if input.time != nil {
+                    ctx.stroke(arc, with: .color(ink.opacity(0.13 * a)), lineWidth: lw * 3.4)
+                    ctx.stroke(arc, with: .color(ink.opacity(0.16 * a)), lineWidth: lw * 2.1)
+                }
+                ctx.stroke(arc, with: .color(ink.opacity(a)), lineWidth: lw)
+            }
+            if tip > gap && tip < 360 - gap {
                 if input.time != nil {
                     fillHalo(ctx, center: polar(c, p * 2 * .pi, R), r: lw * CGFloat(4 + input.breath), color: ink, strength: 0.55 * a)
                 }
@@ -360,8 +379,6 @@ struct DialScene: View {
             }
             // The marker the ring is heading for: a plain ring at night, with sun rays only after wake.
             let top = polar(c, 0, R)
-            let sr = lw * 1.5
-            ctx.fill(circlePath(top, sr * 1.6), with: .color(input.time == nil ? .black : LivelyPalette.sky(input, at: Double(top.y / h))))
             var rays = Path()
             for i in 0..<8 {
                 let ang = Double(i) * .pi / 4
@@ -449,16 +466,9 @@ struct SkyJourneyScene: View {
                         line: hexColor(0x5B3304), rays: day > 0.2, spin: (input.time ?? 0) * 0.12)
             }
 
-            var back = Path()
-            back.move(to: CGPoint(x: 0, y: h * 0.70))
-            back.addQuadCurve(to: CGPoint(x: w * 0.45, y: h * 0.68), control: CGPoint(x: w * 0.2, y: h * 0.62))
-            back.addQuadCurve(to: CGPoint(x: w, y: h * 0.67), control: CGPoint(x: w * 0.75, y: h * 0.74))
-            back.addLine(to: CGPoint(x: w, y: h + 8)); back.addLine(to: CGPoint(x: 0, y: h + 8)); back.closeSubpath()
+            let back = hillPath(size, left: 0.70, [(0.2, 0.62, 0.45, 0.68), (0.75, 0.74, 1, 0.67)])
             ctx.fill(back, with: .color(mixColor(input.time == nil ? 0x0A0C14 : 0x1C1730, 0x8DBF73, day)))
-            var front = Path()
-            front.move(to: CGPoint(x: 0, y: h * 0.80))
-            front.addQuadCurve(to: CGPoint(x: w, y: h * 0.78), control: CGPoint(x: w * 0.55, y: h * 0.70))
-            front.addLine(to: CGPoint(x: w, y: h + 8)); front.addLine(to: CGPoint(x: 0, y: h + 8)); front.closeSubpath()
+            let front = hillPath(size, left: 0.80, [(0.55, 0.70, 1, 0.78)])
             ctx.fill(front, with: .color(mixColor(input.time == nil ? 0x06070C : 0x130F22, 0x5F9A55, day)))
             if let time = input.time { drawFireflies(ctx, size: size, time: time, strength: 1 - day) }
         }
@@ -528,6 +538,7 @@ struct BuddyScene: View {
             let wave = CGFloat(input.time.map { sin($0 * 2.6) } ?? 0)
             let c = CGPoint(x: w / 2, y: h * 0.54 - bounce)
             let s = u * 0.24 * CGFloat(1 + 0.014 * input.breath * (1 - day))
+            if let time = input.time { drawMeadow(ctx, size: size, day: day, top: 0.54 + 0.23 * u / h, time: time) }
             // A moon hangs above Pip all night; the sun takes its place at wake.
             let headroom = h * 0.54 - u * 0.2424
             let sunC = CGPoint(x: w / 2, y: headroom * 0.58)
@@ -648,6 +659,7 @@ struct ClockScene: View {
                     drawSparkles(bg, size: size, time: time, strength: 0.8)
                 }
             }
+            if let time = input.time { drawMeadow(ctx, size: size, day: day, top: 0.86, time: time) }
             // Not every child can read a clock yet, so the moon and sun sit beside the face.
             let spot = skySpot(size)
             if day < 1 {

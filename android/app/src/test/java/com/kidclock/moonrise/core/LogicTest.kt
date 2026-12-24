@@ -115,6 +115,19 @@ class LogicTest {
         assertEquals(date(2026, 12, 15, 6, 45), WakeCalculator.nextWake(date(2026, 12, 15, 6, 40), weekday, weekend, london))
     }
 
+    /** Lively screens: stars and movement match iOS (same numbers in LogicTests/main.swift). */
+    @Test fun ambientMovement() {
+        assertEquals(60, Ambient.stars.size)
+        assertTrue(Ambient.stars.all { it.x in 0.0..1.0 && it.y in 0.0..0.7 })
+        assertEquals(0.5226057, Ambient.stars[0].x, 1e-6)
+        assertEquals(0.3814979, Ambient.stars[59].y, 1e-6)
+        assertEquals(0.25, Ambient.loop(130.0, 260.0, 0.75), 1e-12)
+        assertEquals(1.0, Ambient.breath(1.5), 1e-9)
+        assertEquals(0.5, Ambient.shootingStar(1.25)!!, 1e-9)
+        assertNull(Ambient.shootingStar(20.0))
+        assertTrue(Ambient.shootingStar(151.25) != null)
+    }
+
     @Test fun batteryForecast() {
         val night11 = 11 * 3_600_000L
         assertEquals(33, BatteryForecast.needed(night11, 0.0))

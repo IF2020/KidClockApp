@@ -27,6 +27,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.kidclock.moonrise.core.Ambient
 import com.kidclock.moonrise.core.ClockMath
 import com.kidclock.moonrise.core.DesignStyle
 import com.kidclock.moonrise.core.MoonSunGeometry
@@ -37,6 +38,7 @@ import com.kidclock.moonrise.core.SkyPalette
 import com.kidclock.moonrise.core.clamp01
 import java.util.Calendar
 import kotlin.math.PI
+import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.max
 import kotlin.math.min
@@ -57,19 +59,24 @@ data class SceneInput(
     val starCount: Int,
     val burnInX: Dp = 0.dp,
     val burnInY: Dp = 0.dp,
+    /** Reads the seconds since the session started, for the lively screens shown while charging. Null on battery. */
+    val time: (() -> Double)? = null,
 ) {
     /** Brightness of the night artwork: the parent's setting through the night, full at wake. */
     val nightAlpha: Float get() = SkyPalette.opacity(state, dim.toDouble()).toFloat()
     /** 0 at night, 1 once the sun is fully up. */
     val day: Float get() = state.morph.toFloat()
-    val ink: Color get() = rgbColor(SkyPalette.strokeRgb(state, nightColor))
+    val ink: Color
+        get() = if (time == null) rgbColor(SkyPalette.strokeRgb(state, nightColor)) else rgbColor(
+            SkyPalette.mix(SkyPalette.mix(LivelyPalette.ink(nightColor), 0xF0A040, state.warmth), 0xFFE08A, state.morph),
+        )
     val litStars: Int get() = if (starsEnabled) state.litStars(starCount) else 0
 }
 
 /** Picks the child-facing artwork for the chosen look. */
 @Composable
 fun StyledSky(style: DesignStyle, input: SceneInput, modifier: Modifier = Modifier) {
-    if (style == DesignStyle.CLASSIC) {
+    if (style == DesignStyle.CLASSIC && input.time == null) {
         SkyCanvas(
             state = input.state,
             nightColor = input.nightColor,
@@ -94,13 +101,15 @@ fun StyledSky(style: DesignStyle, input: SceneInput, modifier: Modifier = Modifi
             .semantics { contentDescription = description },
     ) {
         translate(input.burnInX.toPx(), input.burnInY.toPx()) {
+            val t = input.time?.invoke()
+            if (t != null && style != DesignStyle.CLASSIC) drawLivelySky(input, t, style.brightMorning)
             when (style) {
-                DesignStyle.STORYBOOK -> drawStorybook(input, measurer)
-                DesignStyle.DIAL -> drawDial(input)
-                DesignStyle.SKY -> drawSkyJourney(input)
-                DesignStyle.BUDDY -> drawBuddy(input, measurer)
-                DesignStyle.CLOCK -> drawClockScene(input, measurer)
-                DesignStyle.CLASSIC -> Unit
+                DesignStyle.STORYBOOK -> drawStorybook(input, measurer, t)
+                DesignStyle.DIAL -> drawDial(input, t)
+                DesignStyle.SKY -> drawSkyJourney(input, t)
+                DesignStyle.BUDDY -> drawBuddy(input, measurer, t)
+                DesignStyle.CLOCK -> drawClockScene(input, measurer, t)
+                DesignStyle.CLASSIC -> if (t != null) drawLivelyClassic(input, t)
             }
         }
     }
@@ -122,7 +131,7 @@ fun DrawScope.fillCrescent(c: Offset, r: Float, color: Color, alpha: Float = 1f)
 }
 
 /** Horizon light: transparent at [top], full colour at [bottom]. */
-private fun DrawScope.fillGlow(top: Float, bottom: Float, color: Color, alpha: Float) = drawRect(
+internal fun DrawScope.fillGlow(top: Float, bottom: Float, color: Color, alpha: Float) = drawRect(
     Brush.verticalGradient(listOf(color.copy(alpha = 0f), color), startY = top, endY = bottom),
     topLeft = Offset(-8f, top), size = Size(size.width + 16f, bottom - top), alpha = alpha,
 )
@@ -186,11 +195,11 @@ fun DrawScope.drawFace(c: Offset, r: Float, awake: Boolean, color: Color, alpha:
     drawPath(p, color, alpha = alpha, style = Stroke(width = max(2f, r * 0.08f), cap = StrokeCap.Round))
 }
 
-/** A round sun with a face and eight rays. */
-fun DrawScope.drawSun(c: Offset, r: Float, fill: Color, ray: Color, line: Color, alpha: Float = 1f, rays: Boolean = true) {
+/** A round sun with a face and eight rays, turned by [spin] radians. */
+fun DrawScope.drawSun(c: Offset, r: Float, fill: Color, ray: Color, line: Color, alpha: Float = 1f, rays: Boolean = true, spin: Double = 0.0) {
     if (rays) {
         for (i in 0 until 8) {
-            val a = i * PI / 4
+            val a = i * PI / 4 + spin
             drawLine(ray, polar(c, a, r * 1.28f), polar(c, a, r * 1.62f), strokeWidth = r * 0.12f, cap = StrokeCap.Round, alpha = alpha)
         }
     }
@@ -221,7 +230,7 @@ fun DrawScope.drawNightStars(lit: Int, color: Color, alpha: Float) {
     }
 }
 
-private fun DrawScope.drawZzz(measurer: TextMeasurer, at: Offset, px: Float, color: Color) {
+internal fun DrawScope.drawZzz(measurer: TextMeasurer, at: Offset, px: Float, color: Color) {
     drawText(measurer, "z", topLeft = at, style = TextStyle(color = color, fontSize = px.toSp(), fontWeight = FontWeight.Bold))
     drawText(measurer, "z", topLeft = Offset(at.x + px * 0.8f, at.y - px * 0.9f),
         style = TextStyle(color = color, fontSize = (px * 0.75f).toSp(), fontWeight = FontWeight.Bold))
@@ -239,24 +248,31 @@ private fun DrawScope.hills(back: Path, front: Path, backColor: Color, frontColo
 
 // region 1 Storybook
 
-private fun DrawScope.drawStorybook(input: SceneInput, measurer: TextMeasurer) {
+private fun DrawScope.drawStorybook(input: SceneInput, measurer: TextMeasurer, t: Double?) {
     val w = size.width; val h = size.height; val u = min(w, h)
     val day = input.day; val a = input.nightAlpha; val warmth = input.state.warmth.toFloat()
-    if (day > 0) fillAll(hex(0xFFE3A3), day)
+    val breath = if (t == null) 0f else Ambient.breath(t).toFloat()
+    if (day > 0) {
+        fillAll(hex(0xFFE3A3), day)
+        if (t != null) drawClouds(t, Color.White, 0.8f * day)
+    }
     if (warmth > 0 && day < 1) {
         fillGlow(h * 0.46f, h * 0.82f, hex(0x3A1E05), warmth * a * (1 - day))
     }
     if (day < 1) {
         val na = (1 - day) * a
         drawNightStars(input.litStars, hex(0x8A6A2A), na)
-        val mc = Offset(w * 0.5f + u * 0.03f, h * 0.36f)
+        val mc = Offset(w * 0.5f + u * 0.03f, h * 0.36f + breath * u * 0.008f)
         val r = u * 0.2f
+        if (t != null) fillHalo(mc, r * 2.1f, hex(0xF2C55C), (0.3f + 0.03f * breath) * na)
         fadedLayer(na) { drawNightcapMoon(mc, r) }
-        drawZzz(measurer, Offset(mc.x + r * 0.85f, mc.y - r * 0.25f), u * 0.07f, hex(0x8A6A2A).copy(alpha = na))
+        driftingZzz(measurer, Offset(mc.x + r * 0.85f, mc.y - r * 0.25f), u * 0.07f,
+            hex(if (t == null) 0x8A6A2A else 0xD9B56A).copy(alpha = na), t)
     }
     if (day > 0) {
-        drawSun(Offset(w * 0.5f, h * 0.34f + (1 - day) * u * 0.3f), u * 0.16f,
-            hex(0xFFB938), hex(0xE8931F), hex(0x2B2540), alpha = day)
+        val sc = Offset(w * 0.5f, h * 0.34f + (1 - day) * u * 0.3f)
+        if (t != null) fillHalo(sc, u * 0.42f, hex(0xFFC23D), 0.6f * day)
+        drawSun(sc, u * 0.16f, hex(0xFFB938), hex(0xE8931F), hex(0x2B2540), alpha = day, spin = (t ?: 0.0) * 0.12)
     }
     val back = Path().apply {
         moveTo(0f, h * 0.80f)
@@ -264,17 +280,20 @@ private fun DrawScope.drawStorybook(input: SceneInput, measurer: TextMeasurer) {
         quadraticTo(w * 0.78f, h * 0.84f, w, h * 0.76f)
         lineTo(w, h + 8); lineTo(0f, h + 8); close()
     }
-    drawPath(back, mixHex(0x0C0F1E, 0x7DB36A, day))
+    drawPath(back, mixHex(if (t == null) 0x0C0F1E else 0x1C1730, 0x7DB36A, day))
 
     val hw = u * 0.2f; val hx = w * 0.36f; val hb = h * 0.785f
     val wallTL = Offset(hx - hw / 2, hb - hw * 0.8f); val wallSize = Size(hw, hw * 0.8f)
     val roof = Path().apply {
         moveTo(hx - hw * 0.62f, hb - hw * 0.78f); lineTo(hx, hb - hw * 1.38f); lineTo(hx + hw * 0.62f, hb - hw * 0.78f); close()
     }
-    drawRect(mixHex(0x121629, 0xF7EBD6, day), wallTL, wallSize)
-    drawPath(roof, mixHex(0x101326, 0xD9694A, day))
+    drawRect(mixHex(if (t == null) 0x121629 else 0x3A2E4C, 0xF7EBD6, day), wallTL, wallSize)
+    drawPath(roof, mixHex(if (t == null) 0x101326 else 0x52293A, 0xD9694A, day))
     val winTL = Offset(hx - hw * 0.15f, hb - hw * 0.55f); val winSize = Size(hw * 0.3f, hw * 0.26f)
-    val nightWindow = SkyPalette.mix(0x2A1E08, 0xFFC24A, (warmth * 0.7f * a).toDouble())
+    // A night light: steady on battery, a candle's flicker while charging.
+    val lamp = if (t == null) (warmth * 0.7f * a).toDouble() else 0.6 + 0.06 * sin(t * 2.3) + 0.04 * sin(t * 5.1)
+    val nightWindow = SkyPalette.mix(0x2A1E08, 0xFFC24A, lamp)
+    if (t != null) fillHalo(Offset(hx, hb - hw * 0.42f), hw * 0.8f, hex(0xFFC24A), 0.3f * lamp.toFloat() * (1 - day))
     drawRect(rgbColor(SkyPalette.mix(nightWindow, 0xFFD36B, day.toDouble())), winTL, winSize)
     if (day > 0) {
         val ink = hex(0x2B2540)
@@ -282,7 +301,9 @@ private fun DrawScope.drawStorybook(input: SceneInput, measurer: TextMeasurer) {
         drawRect(ink, wallTL, wallSize, alpha = day, style = line)
         drawPath(roof, ink, alpha = day, style = line)
         drawRect(ink, winTL, winSize, alpha = day, style = line)
-        val bx = w * 0.72f; val by = h * 0.62f
+        // The bird crosses the sky while charging, and sits still on battery.
+        val bx = if (t == null) w * 0.72f else w * (Ambient.loop(t, 45.0, 0.4) * 1.2 - 0.1).toFloat()
+        val by = h * 0.62f + (if (t == null) 0f else sin(t * 0.9).toFloat()) * u * 0.012f
         val bird = Path().apply {
             moveTo(bx, by)
             quadraticTo(bx + u * 0.02f, by - u * 0.03f, bx + u * 0.04f, by)
@@ -293,14 +314,15 @@ private fun DrawScope.drawStorybook(input: SceneInput, measurer: TextMeasurer) {
     val front = Path().apply {
         moveTo(0f, h * 0.90f); quadraticTo(w * 0.4f, h * 0.82f, w, h * 0.88f); lineTo(w, h + 8); lineTo(0f, h + 8); close()
     }
-    drawPath(front, mixHex(0x080A14, 0x5E9A50, day))
+    drawPath(front, mixHex(if (t == null) 0x080A14 else 0x130F22, 0x5E9A50, day))
+    if (t != null) drawFireflies(t, 1 - day)
 }
 
 // endregion
 
 // region 2 The Dial
 
-private fun DrawScope.drawDial(input: SceneInput) {
+private fun DrawScope.drawDial(input: SceneInput, t: Double?) {
     val w = size.width; val h = size.height; val u = min(w, h)
     val a = input.nightAlpha
     val c = Offset(w / 2, h / 2)
@@ -310,14 +332,21 @@ private fun DrawScope.drawDial(input: SceneInput) {
     drawCircle(ink, radius = r, center = c, alpha = 0.2f * a, style = Stroke(width = lw))
     val p = input.progress.toFloat()
     if (p > 0) {
+        if (t != null) {
+            for ((width, glow) in listOf(3.4f to 0.13f, 2.1f to 0.16f)) {
+                drawArc(ink, startAngle = -90f, sweepAngle = 360f * p, useCenter = false, topLeft = Offset(c.x - r, c.y - r),
+                    size = Size(2 * r, 2 * r), alpha = glow * a, style = Stroke(width = lw * width, cap = StrokeCap.Round))
+            }
+        }
         drawArc(ink, startAngle = -90f, sweepAngle = 360f * p, useCenter = false,
             topLeft = Offset(c.x - r, c.y - r), size = Size(2 * r, 2 * r), alpha = a, style = Stroke(width = lw, cap = StrokeCap.Round))
     }
+    if (p < 1 && t != null) fillHalo(polar(c, p * 2 * PI, r), lw * (4 + Ambient.breath(t).toFloat()), ink, 0.55f * a)
     if (p < 1) drawCircle(ink, radius = lw * 0.9f, center = polar(c, p * 2 * PI, r), alpha = a)
     // The marker the ring is heading for: a plain ring at night, with sun rays only after wake.
     val top = polar(c, 0.0, r)
     val sr = lw * 1.5f
-    drawCircle(Color.Black, radius = sr * 1.6f, center = top)
+    drawCircle(if (t == null) Color.Black else LivelyPalette.sky(input, (top.y / h).toDouble()), radius = sr * 1.6f, center = top)
     if (input.day > 0) {
         for (i in 0 until 8) {
             val ang = i * PI / 4
@@ -327,6 +356,10 @@ private fun DrawScope.drawDial(input: SceneInput) {
     drawCircle(ink, radius = sr * 0.8f, center = top, alpha = a, style = Stroke(width = max(1.5f, lw * 0.3f)))
 
     // Moon → sun in the middle, reusing the Classic morph (unit radius = 30% of the box).
+    if (t != null) {
+        drawLivelyMoonSun(c, u * 0.62f, input, t)
+        return
+    }
     val scale = u * 0.62f * 0.30f
     val body = MoonSunGeometry.body(input.state.morph)
     val outline = Path()
@@ -353,12 +386,13 @@ private fun DrawScope.drawDial(input: SceneInput) {
 
 // region 3 Sky Journey
 
-private fun DrawScope.drawSkyJourney(input: SceneInput) {
+private fun DrawScope.drawSkyJourney(input: SceneInput, live: Double?) {
     val w = size.width; val h = size.height; val u = min(w, h)
     val day = input.day; val a = input.nightAlpha; val warmth = input.state.warmth.toFloat()
     if (day > 0) {
         fillAll(hex(0xFCE7C1), day)
         fillGlow(h * 0.3f, h * 0.74f, hex(0xFBCB80), day)
+        if (live != null) drawClouds(live, Color.White, 0.8f * day)
     }
     if (warmth > 0 && day < 1) {
         fillGlow(h * 0.36f, h * 0.74f, hex(0x4A2606), warmth * a * (1 - day))
@@ -370,19 +404,22 @@ private fun DrawScope.drawSkyJourney(input: SceneInput) {
         val arc = Path().apply { moveTo(p0.x, p0.y); quadraticTo(ctl.x, ctl.y, p2.x, p2.y) }
         drawPath(arc, input.ink, alpha = 0.45f * na,
             style = Stroke(width = 2.dp.toPx(), cap = StrokeCap.Round, pathEffect = PathEffect.dashPathEffect(floatArrayOf(1f, 10.dp.toPx()))))
+        val breath = if (live == null) 0f else Ambient.breath(live).toFloat()
         // The moon reaches the far hill as the warm-up starts, rests there until wake, then sinks as the sun comes up.
         val t = clamp01(1 - input.state.starsRemaining).toFloat()
         val mt = 1 - t
         val moon = Offset(
             mt * mt * p0.x + 2 * mt * t * ctl.x + t * t * p2.x,
-            mt * mt * p0.y + 2 * mt * t * ctl.y + t * t * p2.y + day * u * 0.12f,
+            mt * mt * p0.y + 2 * mt * t * ctl.y + t * t * p2.y + day * u * 0.12f + breath * u * 0.004f,
         )
+        if (live != null) fillHalo(moon, u * 0.2f, hex(0xF2C55C), (0.35f + 0.04f * breath) * na)
         fillCrescent(moon, u * 0.075f, hex(0xF2C55C), na)
     }
     if (day > 0) {
         val y = h * 0.74f - day * h * 0.32f
+        if (live != null) fillHalo(Offset(w * 0.5f, y), u * 0.4f, hex(0xFFB53D), 0.6f * day)
         drawSun(Offset(w * 0.5f, y), u * 0.15f, hex(0xF6A623), hex(0xF6A623).copy(alpha = day), hex(0x5B3304),
-            alpha = day, rays = day > 0.2f)
+            alpha = day, rays = day > 0.2f, spin = (live ?: 0.0) * 0.12)
     }
     val back = Path().apply {
         moveTo(0f, h * 0.70f)
@@ -393,7 +430,8 @@ private fun DrawScope.drawSkyJourney(input: SceneInput) {
     val front = Path().apply {
         moveTo(0f, h * 0.80f); quadraticTo(w * 0.55f, h * 0.70f, w, h * 0.78f); lineTo(w, h + 8); lineTo(0f, h + 8); close()
     }
-    hills(back, front, mixHex(0x0A0C14, 0x8DBF73, day), mixHex(0x06070C, 0x5F9A55, day))
+    hills(back, front, mixHex(if (live == null) 0x0A0C14 else 0x1C1730, 0x8DBF73, day), mixHex(if (live == null) 0x06070C else 0x130F22, 0x5F9A55, day))
+    if (live != null) drawFireflies(live, 1 - day)
 }
 
 // endregion
@@ -435,39 +473,51 @@ private fun DrawScope.drawBlanket(c: Offset, s: Float, fill: Color, trim: Color,
     }
 }
 
-private fun DrawScope.drawBuddy(input: SceneInput, measurer: TextMeasurer) {
+private fun DrawScope.drawBuddy(input: SceneInput, measurer: TextMeasurer, t: Double?) {
     val w = size.width; val h = size.height; val u = min(w, h)
     val day = input.day; val a = input.nightAlpha
-    if (day > 0) fillAll(hex(0xCDEFE3), day)
-    val c = Offset(w / 2, h * 0.54f)
-    val s = u * 0.24f
+    if (day > 0) {
+        fillAll(hex(0xCDEFE3), day)
+        if (t != null) {
+            drawClouds(t, Color.White, 0.8f * day)
+            drawSparkles(t, day)
+        }
+    }
+    // While charging, Pip breathes while asleep and bounces in the morning.
+    val breath = if (t == null) 0f else Ambient.breath(t).toFloat()
+    val bounce = if (t == null) 0f else abs(sin(t * 1.6)).toFloat() * u * 0.02f * day
+    val wave = if (t == null) 0f else sin(t * 2.6).toFloat()
+    val c = Offset(w / 2, h * 0.54f - bounce)
+    val s = u * 0.24f * (1 + 0.014f * breath * (1 - day))
     // A moon hangs above Pip all night; the sun takes its place at wake.
-    val headroom = c.y - s * 1.01f
+    val headroom = h * 0.54f - u * 0.2424f
     val sunC = Offset(w / 2, headroom * 0.58f)
     val sunR = min(u * 0.085f, headroom * 0.2f)
     if (day > 0) {
+        if (t != null) fillHalo(sunC, sunR * 2.6f, hex(0xFFC94A), 0.6f * day)
         drawCircle(hex(0xFFC94A), radius = sunR, center = sunC, alpha = day)
         for (i in 0 until 8) {
-            val ang = i * PI / 4
+            val ang = i * PI / 4 + (t ?: 0.0) * 0.12
             drawLine(hex(0xFFC94A), polar(sunC, ang, sunR * 1.3f), polar(sunC, ang, sunR * 1.6f), strokeWidth = sunR * 0.14f, cap = StrokeCap.Round, alpha = day)
         }
     }
     if (day < 1) {
         val na = (1 - day) * a
         drawNightStars(input.litStars, hex(0x5A4C9A), na)
+        if (t != null) fillHalo(sunC, sunR * 2.6f, hex(0xF2C55C), (0.35f + 0.04f * breath) * na)
         fillCrescent(sunC, sunR, hex(0xF2C55C), na)
-        drawZzz(measurer, Offset(c.x + s * 0.95f, c.y - s * 1.45f), u * 0.08f, hex(0x6A5CB0).copy(alpha = na))
+        driftingZzz(measurer, Offset(c.x + s * 0.95f, c.y - s * 1.45f), u * 0.08f, hex(if (t == null) 0x6A5CB0 else 0xB9A8F0).copy(alpha = na), t)
     }
     if (day > 0) {
         val arm = Stroke(width = s * 0.28f, cap = StrokeCap.Round)
-        drawLine(hex(0x8FDCC0), Offset(c.x - s * 0.9f, c.y + s * 0.05f), Offset(c.x - s * 1.35f, c.y - s * 0.7f), strokeWidth = arm.width, cap = StrokeCap.Round, alpha = day)
-        drawLine(hex(0x8FDCC0), Offset(c.x + s * 0.9f, c.y + s * 0.05f), Offset(c.x + s * 1.35f, c.y - s * 0.7f), strokeWidth = arm.width, cap = StrokeCap.Round, alpha = day)
+        drawLine(hex(0x8FDCC0), Offset(c.x - s * 0.9f, c.y + s * 0.05f), Offset(c.x - s * (1.35f + 0.12f * wave), c.y - s * 0.7f), strokeWidth = arm.width, cap = StrokeCap.Round, alpha = day)
+        drawLine(hex(0x8FDCC0), Offset(c.x + s * 0.9f, c.y + s * 0.05f), Offset(c.x + s * (1.35f - 0.12f * wave), c.y - s * 0.7f), strokeWidth = arm.width, cap = StrokeCap.Round, alpha = day)
     }
     // Pre-dimmed colours rather than alpha, so the ears don't show through the body.
-    val bodyRgb = SkyPalette.mix(0x1F3A33, 0x8FDCC0, day.toDouble())
+    val bodyRgb = SkyPalette.mix(if (t == null) 0x1F3A33 else 0x4C8A78, 0x8FDCC0, day.toDouble())
     fun dimmed(rgb: Int) = rgbColor(SkyPalette.mix(0x000000, rgb, a.toDouble()))
-    drawPip(c, s, dimmed(bodyRgb), dimmed(SkyPalette.mix(0x2B4A42, 0x6CC4A6, day.toDouble())), dimmed(0x2A1E5C), awake = day > 0.5f)
-    if (day < 1) drawBlanket(c, s, dimmed(0x211850), dimmed(0x3A2D78), alpha = 1 - day)
+    drawPip(c, s, dimmed(bodyRgb), dimmed(SkyPalette.mix(if (t == null) 0x2B4A42 else 0x5FA08C, 0x6CC4A6, day.toDouble())), dimmed(0x2A1E5C), awake = day > 0.5f)
+    if (day < 1) drawBlanket(c, s, dimmed(if (t == null) 0x211850 else 0x57409C), dimmed(if (t == null) 0x3A2D78 else 0x8570CC), alpha = 1 - day)
     if (day > 0) {
         // Clear of Pip on a tablet held sideways too.
         val star = starPath(Offset(w / 2, max(h * 0.82f, c.y + s * 0.88f + u * 0.1f)), u * 0.08f)
@@ -531,18 +581,34 @@ fun DrawScope.drawClockFace(
     drawCircle(ink, radius = u * 0.022f, center = c, alpha = alpha)
 }
 
-private fun DrawScope.drawClockScene(input: SceneInput, measurer: TextMeasurer) {
+private fun DrawScope.drawClockScene(input: SceneInput, measurer: TextMeasurer, t: Double?) {
     val u = min(size.width, size.height)
     val day = input.day; val a = input.nightAlpha
-    if (day > 0) fillAll(hex(0xFFF6DA), day)
+    if (day > 0) {
+        fillAll(hex(0xFFF6DA), day)
+        if (t != null) {
+            drawClouds(t, Color.White, day)
+            drawSparkles(t, 0.8f * day)
+        }
+    }
     val c = Offset(size.width / 2, size.height / 2)
     // Not every child can read a clock yet, so the moon and sun sit beside the face:
     // above it when the screen is tall, to its left when it is wide.
     val room = max(size.width, size.height) / 2 - u * 0.43f
     val spotR = min(u * 0.11f, room * 0.34f)
     val spot = if (size.height >= size.width) Offset(size.width / 2, room * 0.62f) else Offset(room * 0.5f, size.height / 2)
-    if (day < 1) fillCrescent(spot, spotR, input.ink, (1 - day) * a)
-    if (day > 0) drawSun(spot, spotR * 0.62f, hex(0xFFB21E), hex(0xF3A04A), hex(0x1F3B5A), alpha = day)
+    if (day < 1) {
+        val na = (1 - day) * a
+        if (t != null) {
+            fillHalo(spot, spotR * 2.4f, hex(0xF2C55C), (0.35f + 0.04f * Ambient.breath(t).toFloat()) * na)
+            fillHalo(c, u * 0.5f, input.ink, 0.14f * na)
+        }
+        fillCrescent(spot, spotR, if (t == null) input.ink else hex(0xF2C55C), na)
+    }
+    if (day > 0) {
+        if (t != null) fillHalo(spot, spotR * 1.9f, hex(0xFFC23D), 0.6f * day)
+        drawSun(spot, spotR * 0.62f, hex(0xFFB21E), hex(0xF3A04A), hex(0x1F3B5A), alpha = day, spin = (t ?: 0.0) * 0.12)
+    }
     val from = minutesOfDay(input.warmupStart); val to = minutesOfDay(input.wake); val now = minutesOfDay(input.now)
     if (day < 1) drawClockFace(measurer, c, u * 0.38f, input.ink, input.ink, input.ink, from, to, now, alpha = (1 - day) * a)
     if (day > 0) drawClockFace(measurer, c, u * 0.38f, hex(0x1F3B5A), hex(0xFFB21E), hex(0xF3A04A), from, to, now, alpha = day)

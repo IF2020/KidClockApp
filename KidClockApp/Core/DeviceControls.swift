@@ -1,6 +1,6 @@
 import UIKit
 
-/// Hardware screen controls: 1% brightness overnight and no auto-lock while the clock runs.
+/// Hardware screen controls: 1% brightness overnight (5% while charging) and no auto-lock while the clock runs.
 ///
 /// iOS drops an app's brightness when the device locks, and keeps it if the app is killed. So the
 /// night level is applied again each time the app comes back, and the parent's own level is stored
@@ -22,13 +22,17 @@ enum ScreenControl {
     static let nightBrightness: CGFloat = 0.01
     /// Raised slightly once the sun is up so the morning signal is visible in daylight.
     static let morningBrightness: CGFloat = 0.2
+    /// While charging there is power to spare, but the room should still be dark enough to sleep in.
+    static let livelyNightBrightness: CGFloat = 0.05
+    static let livelyMorningBrightness: CGFloat = 0.4
 
     /// Safe to call again at any point in a session.
-    static func apply(dimHardware: Bool, morning: Bool, keepAwake: Bool) {
+    static func apply(dimHardware: Bool, morning: Bool, lively: Bool, keepAwake: Bool) {
         UIApplication.shared.isIdleTimerDisabled = keepAwake
         guard dimHardware else { return }
         if savedBrightness == nil { savedBrightness = UIScreen.main.brightness }
-        let target = morning ? morningBrightness : nightBrightness
+        let target = lively ? (morning ? livelyMorningBrightness : livelyNightBrightness)
+            : (morning ? morningBrightness : nightBrightness)
         if abs(UIScreen.main.brightness - target) > 0.001 { UIScreen.main.brightness = target }
     }
 
@@ -69,16 +73,14 @@ final class BatteryTracker {
                                wasUnpluggedOnly: device.batteryState == .unplugged)
     }
 
-    /// Watches for the charger being connected during the night.
-    func watchForCharging(onPluggedIn: @escaping () -> Void) {
+    /// Reports the charger being connected or pulled out during the night.
+    func watchCharger(onChange: @escaping (Bool) -> Void) {
         stopWatching()
         observer = NotificationCenter.default.addObserver(forName: UIDevice.batteryStateDidChangeNotification,
                                                           object: nil, queue: .main) { _ in
             Task { @MainActor in
                 let state = UIDevice.current.batteryState
-                if state == .charging || state == .full {
-                    onPluggedIn()
-                }
+                onChange(state == .charging || state == .full)
             }
         }
     }

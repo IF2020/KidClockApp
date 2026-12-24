@@ -14,6 +14,8 @@ struct SceneInput {
     var starsEnabled: Bool
     var starCount: Int
     var burnIn: CGSize
+    /// Seconds since the session started, for the lively screens shown while charging. Nil on battery.
+    var time: Double?
 
     /// Brightness of the night artwork: the parent's setting through the night, full at wake.
     var nightAlpha: Double {
@@ -23,7 +25,13 @@ struct SceneInput {
 
     /// 0 at night, 1 once the sun is fully up.
     var day: Double { state.morph }
-    var ink: Color { SkyView.strokeColor(for: state, night: nightColor) }
+    var ink: Color {
+        guard time != nil else { return SkyView.strokeColor(for: state, night: nightColor) }
+        return RGB(hex: LivelyPalette.ink(nightColor)).mixed(with: RGB(hex: 0xF0A040), state.warmth)
+            .mixed(with: RGB(hex: 0xFFE08A), day).color
+    }
+    /// -1...1 with the sleeping breath, 0 on battery.
+    var breath: Double { time.map { Ambient.breath(at: $0) } ?? 0 }
     var litStars: Int { starsEnabled ? state.litStars(of: starCount) : 0 }
 }
 
@@ -36,8 +44,12 @@ struct StyledSkyView: View {
         Group {
             switch style {
             case .classic:
-                SkyView(state: input.state, nightColor: input.nightColor, strokeOpacity: input.dim,
-                        starsEnabled: input.starsEnabled, starCount: input.starCount, burnInOffset: input.burnIn)
+                if let time = input.time {
+                    LivelyClassicScene(input: input, time: time)
+                } else {
+                    SkyView(state: input.state, nightColor: input.nightColor, strokeOpacity: input.dim,
+                            starsEnabled: input.starsEnabled, starCount: input.starCount, burnInOffset: input.burnIn)
+                }
             case .storybook: StorybookScene(input: input)
             case .dial: DialScene(input: input)
             case .sky: SkyJourneyScene(input: input)
@@ -152,12 +164,12 @@ func drawFace(_ ctx: GraphicsContext, center c: CGPoint, r: CGFloat, awake: Bool
     ctx.stroke(mouth, with: .color(color), style: style)
 }
 
-/// A round sun with a face and eight rays.
-func drawSun(_ ctx: GraphicsContext, center c: CGPoint, r: CGFloat, fill: Color, ray: Color, line: Color, rays: Bool = true) {
+/// A round sun with a face and eight rays, turned by `spin` radians.
+func drawSun(_ ctx: GraphicsContext, center c: CGPoint, r: CGFloat, fill: Color, ray: Color, line: Color, rays: Bool = true, spin: Double = 0) {
     if rays {
         var p = Path()
         for i in 0..<8 {
-            let a = Double(i) * .pi / 4
+            let a = Double(i) * .pi / 4 + spin
             p.move(to: polar(c, a, r * 1.28))
             p.addLine(to: polar(c, a, r * 1.62))
         }
@@ -219,11 +231,13 @@ struct StorybookScene: View {
             let day = input.day, a = input.nightAlpha
             ctx.fill(Path(CGRect(origin: .zero, size: size)), with: .color(.black))
             ctx.translateBy(x: input.burnIn.width, y: input.burnIn.height)
+            if let time = input.time { drawLivelySky(ctx, size: size, input: input, time: time, brightMorning: true) }
 
             if day > 0 {
                 var sky = ctx
                 sky.opacity = day
                 sky.fill(Path(CGRect(x: -8, y: -8, width: w + 16, height: h + 16)), with: .color(hexColor(0xFFE3A3)))
+                if let time = input.time { drawClouds(sky, size: size, time: time, color: .white.opacity(0.8)) }
             }
             // Warm-up: a faint glow behind the hills.
             if input.state.warmth > 0 && day < 1 {
@@ -236,18 +250,24 @@ struct StorybookScene: View {
                 var night = ctx
                 night.opacity = (1 - day) * a
                 drawNightStars(night, size: size, lit: input.litStars, color: hexColor(0x8A6A2A))
-                let mc = CGPoint(x: w * 0.5 + u * 0.03, y: h * 0.36)
+                let mc = CGPoint(x: w * 0.5 + u * 0.03, y: h * 0.36 + CGFloat(input.breath) * u * 0.008)
                 let r = u * 0.2
+                if input.time != nil {
+                    fillHalo(night, center: mc, r: r * 2.1, color: hexColor(0xF2C55C), strength: 0.3 + 0.03 * input.breath)
+                }
                 drawNightcapMoon(night, center: mc, r: r)
-                zzz(night, at: CGPoint(x: mc.x + r * 0.95, y: mc.y), size: u * 0.07, color: hexColor(0x8A6A2A))
+                driftingZzz(night, at: CGPoint(x: mc.x + r * 0.95, y: mc.y), size: u * 0.07,
+                            color: hexColor(input.time == nil ? 0x8A6A2A : 0xD9B56A), time: input.time)
             }
 
             // The sun climbs over the hill as the morph runs.
             if day > 0 {
                 var sun = ctx
                 sun.opacity = day
-                drawSun(sun, center: CGPoint(x: w * 0.5, y: h * 0.34 + CGFloat(1 - day) * u * 0.3), r: u * 0.16,
-                        fill: hexColor(0xFFB938), ray: hexColor(0xE8931F), line: hexColor(0x2B2540))
+                let sc = CGPoint(x: w * 0.5, y: h * 0.34 + CGFloat(1 - day) * u * 0.3)
+                if input.time != nil { fillHalo(sun, center: sc, r: u * 0.42, color: hexColor(0xFFC23D), strength: 0.6) }
+                drawSun(sun, center: sc, r: u * 0.16, fill: hexColor(0xFFB938), ray: hexColor(0xE8931F),
+                        line: hexColor(0x2B2540), spin: (input.time ?? 0) * 0.12)
             }
 
             // Hills and the little house, night colours turning to day colours.
@@ -256,7 +276,7 @@ struct StorybookScene: View {
             back.addQuadCurve(to: CGPoint(x: w * 0.53, y: h * 0.78), control: CGPoint(x: w * 0.28, y: h * 0.70))
             back.addQuadCurve(to: CGPoint(x: w, y: h * 0.76), control: CGPoint(x: w * 0.78, y: h * 0.84))
             back.addLine(to: CGPoint(x: w, y: h + 8)); back.addLine(to: CGPoint(x: 0, y: h + 8)); back.closeSubpath()
-            ctx.fill(back, with: .color(mixColor(0x0C0F1E, 0x7DB36A, day)))
+            ctx.fill(back, with: .color(mixColor(input.time == nil ? 0x0C0F1E : 0x1C1730, 0x7DB36A, day)))
 
             let hw = u * 0.2, hx = w * 0.36, hb = h * 0.785
             let wall = Path(CGRect(x: hx - hw / 2, y: hb - hw * 0.8, width: hw, height: hw * 0.8))
@@ -265,10 +285,15 @@ struct StorybookScene: View {
             roof.addLine(to: CGPoint(x: hx, y: hb - hw * 1.38))
             roof.addLine(to: CGPoint(x: hx + hw * 0.62, y: hb - hw * 0.78))
             roof.closeSubpath()
-            ctx.fill(wall, with: .color(mixColor(0x121629, 0xF7EBD6, day)))
-            ctx.fill(roof, with: .color(mixColor(0x101326, 0xD9694A, day)))
+            ctx.fill(wall, with: .color(mixColor(input.time == nil ? 0x121629 : 0x3A2E4C, 0xF7EBD6, day)))
+            ctx.fill(roof, with: .color(mixColor(input.time == nil ? 0x101326 : 0x52293A, 0xD9694A, day)))
             let win = Path(CGRect(x: hx - hw * 0.15, y: hb - hw * 0.55, width: hw * 0.3, height: hw * 0.26))
-            let nightWindow = RGB(hex: 0x2A1E08).mixed(with: RGB(hex: 0xFFC24A), input.state.warmth * 0.7 * a)
+            // A night light: steady on battery, a candle's flicker while charging.
+            let lamp = input.time.map { 0.6 + 0.06 * sin($0 * 2.3) + 0.04 * sin($0 * 5.1) } ?? input.state.warmth * 0.7 * a
+            let nightWindow = RGB(hex: 0x2A1E08).mixed(with: RGB(hex: 0xFFC24A), lamp)
+            if input.time != nil {
+                fillHalo(ctx, center: CGPoint(x: hx, y: hb - hw * 0.42), r: hw * 0.8, color: hexColor(0xFFC24A), strength: 0.3 * lamp * (1 - day))
+            }
             ctx.fill(win, with: .color(nightWindow.mixed(with: RGB(hex: 0xFFD36B), day).color))
             if day > 0 {
                 var outline = ctx
@@ -278,7 +303,9 @@ struct StorybookScene: View {
                 outline.stroke(roof, with: .color(ink), lineWidth: 2)
                 outline.stroke(win, with: .color(ink), lineWidth: 2)
                 var bird = Path()
-                let bx = w * 0.72, by = h * 0.62
+                // The bird crosses the sky while charging, and sits still on battery.
+                let bx = input.time.map { w * CGFloat(Ambient.loop($0, period: 45, offset: 0.4) * 1.2 - 0.1) } ?? w * 0.72
+                let by = h * 0.62 + CGFloat(input.time.map { sin($0 * 0.9) } ?? 0) * u * 0.012
                 bird.move(to: CGPoint(x: bx, y: by))
                 bird.addQuadCurve(to: CGPoint(x: bx + u * 0.04, y: by), control: CGPoint(x: bx + u * 0.02, y: by - u * 0.03))
                 bird.addQuadCurve(to: CGPoint(x: bx + u * 0.08, y: by), control: CGPoint(x: bx + u * 0.06, y: by - u * 0.03))
@@ -289,7 +316,8 @@ struct StorybookScene: View {
             front.move(to: CGPoint(x: 0, y: h * 0.90))
             front.addQuadCurve(to: CGPoint(x: w, y: h * 0.88), control: CGPoint(x: w * 0.4, y: h * 0.82))
             front.addLine(to: CGPoint(x: w, y: h + 8)); front.addLine(to: CGPoint(x: 0, y: h + 8)); front.closeSubpath()
-            ctx.fill(front, with: .color(mixColor(0x080A14, 0x5E9A50, day)))
+            ctx.fill(front, with: .color(mixColor(input.time == nil ? 0x080A14 : 0x130F22, 0x5E9A50, day)))
+            if let time = input.time { drawFireflies(ctx, size: size, time: time, strength: 1 - day) }
         }
     }
 }
@@ -311,21 +339,29 @@ struct DialScene: View {
             let R = u * 0.40
             let lw = max(4, u * 0.022) * (1 + CGFloat(input.day) * 0.6)
             let ink = input.ink
+            if let time = input.time { drawLivelySky(ctx, size: size, input: input, time: time, brightMorning: false) }
 
             ctx.stroke(circlePath(c, R), with: .color(ink.opacity(0.2 * a)), lineWidth: lw)
             let p = input.progress
             if p > 0 {
                 var arc = Path()
                 arc.addArc(center: c, radius: R, startAngle: .degrees(-90), endAngle: .degrees(-90 + 360 * p), clockwise: false)
+                if input.time != nil {
+                    ctx.stroke(arc, with: .color(ink.opacity(0.13 * a)), style: StrokeStyle(lineWidth: lw * 3.4, lineCap: .round))
+                    ctx.stroke(arc, with: .color(ink.opacity(0.16 * a)), style: StrokeStyle(lineWidth: lw * 2.1, lineCap: .round))
+                }
                 ctx.stroke(arc, with: .color(ink.opacity(a)), style: StrokeStyle(lineWidth: lw, lineCap: .round))
             }
             if p < 1 {
+                if input.time != nil {
+                    fillHalo(ctx, center: polar(c, p * 2 * .pi, R), r: lw * CGFloat(4 + input.breath), color: ink, strength: 0.55 * a)
+                }
                 ctx.fill(circlePath(polar(c, p * 2 * .pi, R), lw * 0.9), with: .color(ink.opacity(a)))
             }
             // The marker the ring is heading for: a plain ring at night, with sun rays only after wake.
             let top = polar(c, 0, R)
             let sr = lw * 1.5
-            ctx.fill(circlePath(top, sr * 1.6), with: .color(.black))
+            ctx.fill(circlePath(top, sr * 1.6), with: .color(input.time == nil ? .black : LivelyPalette.sky(input, at: Double(top.y / h))))
             var rays = Path()
             for i in 0..<8 {
                 let ang = Double(i) * .pi / 4
@@ -340,6 +376,10 @@ struct DialScene: View {
             let rect = CGRect(x: c.x - side / 2, y: c.y - side / 2, width: side, height: side)
             let t = CGFloat(input.state.morph)
             let line = StrokeStyle(lineWidth: max(2, u * 0.006), lineCap: .round, lineJoin: .round)
+            if let time = input.time {
+                drawLivelyMoonSun(ctx, in: rect, input: input, time: time)
+                return
+            }
             if input.day > 0 {
                 ctx.fill(MoonSunBody(t: t).path(in: rect), with: .color(ink.opacity(0.22 * input.day)))
             }
@@ -361,12 +401,14 @@ struct SkyJourneyScene: View {
             let day = input.day, a = input.nightAlpha, warmth = input.state.warmth
             ctx.fill(Path(CGRect(origin: .zero, size: size)), with: .color(.black))
             ctx.translateBy(x: input.burnIn.width, y: input.burnIn.height)
+            if let time = input.time { drawLivelySky(ctx, size: size, input: input, time: time, brightMorning: true) }
 
             if day > 0 {
                 var sky = ctx
                 sky.opacity = day
                 sky.fill(Path(CGRect(x: -8, y: -8, width: w + 16, height: h + 16)), with: .color(hexColor(0xFCE7C1)))
                 fillGlow(sky, width: w, top: h * 0.3, bottom: h * 0.74, color: hexColor(0xFBCB80))
+                if let time = input.time { drawClouds(sky, size: size, time: time, color: .white.opacity(0.8)) }
             }
             if warmth > 0 && day < 1 {
                 var glow = ctx
@@ -389,6 +431,10 @@ struct SkyJourneyScene: View {
                 // It rests on the far hill until wake, then sinks as the sun comes up.
                 let sink: CGFloat = CGFloat(day) * u * 0.12
                 moon.y += sink
+                if input.time != nil {
+                    moon.y += CGFloat(input.breath) * u * 0.004
+                    fillHalo(night, center: moon, r: u * 0.2, color: hexColor(0xF2C55C), strength: 0.35 + 0.04 * input.breath)
+                }
                 fillCrescent(night, center: moon, r: u * 0.075, color: hexColor(0xF2C55C))
             }
 
@@ -398,8 +444,9 @@ struct SkyJourneyScene: View {
                 let rise: CGFloat = CGFloat(day) * h * 0.32
                 let sunCenter = CGPoint(x: w * 0.5, y: h * 0.74 - rise)
                 let rayColor: Color = hexColor(0xF6A623).opacity(day)
-                drawSun(sun, center: sunCenter, r: u * 0.15,
-                        fill: hexColor(0xF6A623), ray: rayColor, line: hexColor(0x5B3304), rays: day > 0.2)
+                if input.time != nil { fillHalo(sun, center: sunCenter, r: u * 0.4, color: hexColor(0xFFB53D), strength: 0.6) }
+                drawSun(sun, center: sunCenter, r: u * 0.15, fill: hexColor(0xF6A623), ray: rayColor,
+                        line: hexColor(0x5B3304), rays: day > 0.2, spin: (input.time ?? 0) * 0.12)
             }
 
             var back = Path()
@@ -407,12 +454,13 @@ struct SkyJourneyScene: View {
             back.addQuadCurve(to: CGPoint(x: w * 0.45, y: h * 0.68), control: CGPoint(x: w * 0.2, y: h * 0.62))
             back.addQuadCurve(to: CGPoint(x: w, y: h * 0.67), control: CGPoint(x: w * 0.75, y: h * 0.74))
             back.addLine(to: CGPoint(x: w, y: h + 8)); back.addLine(to: CGPoint(x: 0, y: h + 8)); back.closeSubpath()
-            ctx.fill(back, with: .color(mixColor(0x0A0C14, 0x8DBF73, day)))
+            ctx.fill(back, with: .color(mixColor(input.time == nil ? 0x0A0C14 : 0x1C1730, 0x8DBF73, day)))
             var front = Path()
             front.move(to: CGPoint(x: 0, y: h * 0.80))
             front.addQuadCurve(to: CGPoint(x: w, y: h * 0.78), control: CGPoint(x: w * 0.55, y: h * 0.70))
             front.addLine(to: CGPoint(x: w, y: h + 8)); front.addLine(to: CGPoint(x: 0, y: h + 8)); front.closeSubpath()
-            ctx.fill(front, with: .color(mixColor(0x06070C, 0x5F9A55, day)))
+            ctx.fill(front, with: .color(mixColor(input.time == nil ? 0x06070C : 0x130F22, 0x5F9A55, day)))
+            if let time = input.time { drawFireflies(ctx, size: size, time: time, strength: 1 - day) }
         }
     }
 }
@@ -464,25 +512,34 @@ struct BuddyScene: View {
             let day = input.day, a = input.nightAlpha
             ctx.fill(Path(CGRect(origin: .zero, size: size)), with: .color(.black))
             ctx.translateBy(x: input.burnIn.width, y: input.burnIn.height)
+            if let time = input.time { drawLivelySky(ctx, size: size, input: input, time: time, brightMorning: true) }
             if day > 0 {
                 var bg = ctx
                 bg.opacity = day
                 bg.fill(Path(CGRect(x: -8, y: -8, width: w + 16, height: h + 16)), with: .color(hexColor(0xCDEFE3)))
+                if let time = input.time {
+                    drawClouds(bg, size: size, time: time, color: .white.opacity(0.8))
+                    drawSparkles(bg, size: size, time: time, strength: 1)
+                }
             }
 
-            let c = CGPoint(x: w / 2, y: h * 0.54)
-            let s = u * 0.24
+            // While charging, Pip breathes while asleep and bounces in the morning.
+            let bounce = CGFloat(input.time.map { abs(sin($0 * 1.6)) } ?? 0) * u * 0.02 * CGFloat(day)
+            let wave = CGFloat(input.time.map { sin($0 * 2.6) } ?? 0)
+            let c = CGPoint(x: w / 2, y: h * 0.54 - bounce)
+            let s = u * 0.24 * CGFloat(1 + 0.014 * input.breath * (1 - day))
             // A moon hangs above Pip all night; the sun takes its place at wake.
-            let headroom = c.y - s * 1.01
+            let headroom = h * 0.54 - u * 0.2424
             let sunC = CGPoint(x: w / 2, y: headroom * 0.58)
             let sunR = min(u * 0.085, headroom * 0.2)
             if day > 0 {
                 var sun = ctx
                 sun.opacity = day
+                if input.time != nil { fillHalo(sun, center: sunC, r: sunR * 2.6, color: hexColor(0xFFC94A), strength: 0.6) }
                 sun.fill(circlePath(sunC, sunR), with: .color(hexColor(0xFFC94A)))
                 var rays = Path()
                 for i in 0..<8 {
-                    let ang = Double(i) * .pi / 4
+                    let ang = Double(i) * .pi / 4 + (input.time ?? 0) * 0.12
                     rays.move(to: polar(sunC, ang, sunR * 1.3))
                     rays.addLine(to: polar(sunC, ang, sunR * 1.6))
                 }
@@ -493,28 +550,33 @@ struct BuddyScene: View {
                 var night = ctx
                 night.opacity = (1 - day) * a
                 drawNightStars(night, size: size, lit: input.litStars, color: hexColor(0x5A4C9A))
+                if input.time != nil {
+                    fillHalo(night, center: sunC, r: sunR * 2.6, color: hexColor(0xF2C55C), strength: 0.35 + 0.04 * input.breath)
+                }
                 fillCrescent(night, center: sunC, r: sunR, color: hexColor(0xF2C55C))
-                zzz(night, at: CGPoint(x: c.x + s * 1.05, y: c.y - s * 1.2), size: u * 0.08, color: hexColor(0x6A5CB0))
+                driftingZzz(night, at: CGPoint(x: c.x + s * 1.05, y: c.y - s * 1.2), size: u * 0.08,
+                            color: hexColor(input.time == nil ? 0x6A5CB0 : 0xB9A8F0), time: input.time)
             }
             if day > 0 {
                 var arms = ctx
                 arms.opacity = day
                 var p = Path()
-                p.move(to: CGPoint(x: c.x - s * 0.9, y: c.y + s * 0.05)); p.addLine(to: CGPoint(x: c.x - s * 1.35, y: c.y - s * 0.7))
-                p.move(to: CGPoint(x: c.x + s * 0.9, y: c.y + s * 0.05)); p.addLine(to: CGPoint(x: c.x + s * 1.35, y: c.y - s * 0.7))
+                p.move(to: CGPoint(x: c.x - s * 0.9, y: c.y + s * 0.05)); p.addLine(to: CGPoint(x: c.x - s * (1.35 + 0.12 * wave), y: c.y - s * 0.7))
+                p.move(to: CGPoint(x: c.x + s * 0.9, y: c.y + s * 0.05)); p.addLine(to: CGPoint(x: c.x + s * (1.35 - 0.12 * wave), y: c.y - s * 0.7))
                 arms.stroke(p, with: .color(hexColor(0x8FDCC0)), style: StrokeStyle(lineWidth: s * 0.28, lineCap: .round))
             }
             // Pre-dimmed colours rather than opacity, so the ears don't show through the body.
             let black = RGB(hex: 0x000000)
-            let bodyRGB = RGB(hex: 0x1F3A33).mixed(with: RGB(hex: 0x8FDCC0), day)
-            let earRGB = RGB(hex: 0x2B4A42).mixed(with: RGB(hex: 0x6CC4A6), day)
+            let live = input.time != nil
+            let bodyRGB = RGB(hex: live ? 0x4C8A78 : 0x1F3A33).mixed(with: RGB(hex: 0x8FDCC0), day)
+            let earRGB = RGB(hex: live ? 0x5FA08C : 0x2B4A42).mixed(with: RGB(hex: 0x6CC4A6), day)
             drawPip(ctx, center: c, s: s, body: black.mixed(with: bodyRGB, a).color, innerEar: black.mixed(with: earRGB, a).color,
                     line: black.mixed(with: RGB(hex: 0x2A1E5C), a).color, awake: day > 0.5)
             if day < 1 {
                 var blanket = ctx
                 blanket.opacity = 1 - day
-                drawBlanket(blanket, center: c, s: s, fill: black.mixed(with: RGB(hex: 0x211850), a).color,
-                            trim: black.mixed(with: RGB(hex: 0x3A2D78), a).color)
+                drawBlanket(blanket, center: c, s: s, fill: black.mixed(with: RGB(hex: live ? 0x57409C : 0x211850), a).color,
+                            trim: black.mixed(with: RGB(hex: live ? 0x8570CC : 0x3A2D78), a).color)
             }
             if day > 0 {
                 var sticker = ctx
@@ -576,24 +638,36 @@ struct ClockScene: View {
             let day = input.day, a = input.nightAlpha
             ctx.fill(Path(CGRect(origin: .zero, size: size)), with: .color(.black))
             ctx.translateBy(x: input.burnIn.width, y: input.burnIn.height)
+            if let time = input.time { drawLivelySky(ctx, size: size, input: input, time: time, brightMorning: true) }
             if day > 0 {
                 var bg = ctx
                 bg.opacity = day
                 bg.fill(Path(CGRect(x: -8, y: -8, width: w + 16, height: h + 16)), with: .color(hexColor(0xFFF6DA)))
+                if let time = input.time {
+                    drawClouds(bg, size: size, time: time, color: .white)
+                    drawSparkles(bg, size: size, time: time, strength: 0.8)
+                }
             }
             // Not every child can read a clock yet, so the moon and sun sit beside the face.
             let spot = skySpot(size)
             if day < 1 {
                 var night = ctx
                 night.opacity = (1 - day) * a
-                fillCrescent(night, center: spot.center, r: spot.radius, color: input.ink)
+                if input.time != nil {
+                    fillHalo(night, center: spot.center, r: spot.radius * 2.4, color: hexColor(0xF2C55C), strength: 0.35 + 0.04 * input.breath)
+                    fillHalo(night, center: CGPoint(x: w / 2, y: h / 2), r: u * 0.5, color: input.ink, strength: 0.14)
+                }
+                fillCrescent(night, center: spot.center, r: spot.radius, color: input.time == nil ? input.ink : hexColor(0xF2C55C))
                 drawClock(night, size: size, ink: input.ink, sunFill: input.ink, band: input.ink, u: u)
             }
             if day > 0 {
                 var morning = ctx
                 morning.opacity = day
+                if input.time != nil {
+                    fillHalo(morning, center: spot.center, r: spot.radius * 1.9, color: hexColor(0xFFC23D), strength: 0.6)
+                }
                 drawSun(morning, center: spot.center, r: spot.radius * 0.62, fill: hexColor(0xFFB21E),
-                        ray: hexColor(0xF3A04A), line: hexColor(0x1F3B5A))
+                        ray: hexColor(0xF3A04A), line: hexColor(0x1F3B5A), spin: (input.time ?? 0) * 0.12)
                 drawClock(morning, size: size, ink: hexColor(0x1F3B5A), sunFill: hexColor(0xFFB21E), band: hexColor(0xF3A04A), u: u)
             }
         }

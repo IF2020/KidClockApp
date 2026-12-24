@@ -5,6 +5,8 @@ import Combine
 @MainActor
 final class SessionController: ObservableObject {
     @Published private(set) var schedule: SleepSchedule?
+    /// A charger is attached. Kept up to date while a session runs.
+    @Published private(set) var isCharging = false
     @Published var receipt: BatteryReceipt?
     /// Set when the third efficient morning completes; the parent screen asks for a review.
     @Published var shouldRequestReview = false
@@ -17,12 +19,31 @@ final class SessionController: ObservableObject {
         self.defaults = defaults
         if let scene = ScreenshotScene.current {
             schedule = scene.schedule()
+            isCharging = ScreenshotScene.charging
             return
         }
         restore()
     }
 
     var isActive: Bool { schedule != nil }
+
+    /// Show the richer, moving screens: only with power to spare, and only if the parent wants them.
+    var isLively: Bool { isCharging && (defaults.object(forKey: AppSettings.Keys.lively) as? Bool ?? true) }
+
+    /// The charger may have come or gone while the app was in the background.
+    func returnedToFront() {
+        if isActive && ScreenshotScene.current == nil { isCharging = BatteryTracker.read().pluggedIn }
+        refreshScreen()
+    }
+
+    private func chargerChanged(_ pluggedIn: Bool) {
+        isCharging = pluggedIn
+        refreshScreen()
+        if pluggedIn {
+            snapshot?.wasUnpluggedOnly = false
+            persist()
+        }
+    }
 
     // MARK: Starting
 
@@ -55,7 +76,7 @@ final class SessionController: ObservableObject {
     /// and whenever the app comes back to the front, because locking the device resets both.
     func refreshScreen(now: Date = Date()) {
         guard let schedule, ScreenshotScene.current == nil else { return }
-        ScreenControl.apply(dimHardware: schedule.kind != .demo, morning: now >= schedule.wake,
+        ScreenControl.apply(dimHardware: schedule.kind != .demo, morning: now >= schedule.wake, lively: isLively,
                             keepAwake: schedule.keepsScreenOn(at: now))
     }
 
@@ -65,6 +86,7 @@ final class SessionController: ObservableObject {
 
     func startDemo(now: Date = Date()) {
         receipt = nil
+        isCharging = BatteryTracker.read().pluggedIn
         schedule = .demo(from: now)
         refreshScreen(now: now)
     }
@@ -73,11 +95,8 @@ final class SessionController: ObservableObject {
         receipt = nil
         schedule = newSchedule
         snapshot = battery.begin(now: newSchedule.start)
-        battery.watchForCharging { [weak self] in
-            guard let self else { return }
-            self.snapshot?.wasUnpluggedOnly = false
-            self.persist()
-        }
+        isCharging = BatteryTracker.read().pluggedIn
+        battery.watchCharger { [weak self] in self?.chargerChanged($0) }
         refreshScreen(now: newSchedule.start)
         persist()
     }
@@ -151,10 +170,8 @@ final class SessionController: ObservableObject {
             snapshot = b
         }
         _ = battery.begin()
-        battery.watchForCharging { [weak self] in
-            self?.snapshot?.wasUnpluggedOnly = false
-            self?.persist()
-        }
+        isCharging = BatteryTracker.read().pluggedIn
+        battery.watchCharger { [weak self] in self?.chargerChanged($0) }
         refreshScreen()
     }
 }

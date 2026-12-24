@@ -12,6 +12,7 @@ An offline "OK-to-Wake" toddler sleep trainer for iPhone and iPad, built in Swif
 | Countdown stars (5–12) that go out proportionally through the night | `Core/SleepSchedule.swift`, `CountdownStars` |
 | Stages: deep night → 30-min warm-up (colour shifts to gold) → 20-second sunrise that starts exactly at wake. Nothing sun-shaped shows before then | `SleepSchedule.state(at:)` |
 | Redraws only every 5 minutes overnight (every 1 min if corner digits are on), 30 fps only during the 20-second sunrise | `Rendering/SleepTimeline.swift` |
+| Livelier screens while charging: glow, clouds, twinkling stars, a brighter morning, at 15 fps and 5% brightness. Goes back to the simple screen if the charger is pulled out. Can be turned off | `Core/Ambient.swift`, `Styles/LivelySky.swift` |
 | 1–2 px burn-in shift every 15 minutes | `BurnInShift` |
 | Hardware brightness 1% at night, raised slightly once the sun is up, set again whenever the app comes back after a lock. Three hours after wake the phone may lock as usual; software dimming slider 1–100% | `Core/DeviceControls.swift` |
 | Weekday / weekend wake times, nap timer (45m, 60m, 90m, 2h) | `Views/ParentHomeView.swift` |
@@ -45,7 +46,7 @@ The scheduling, star countdown, burn-in, battery receipt, MIDI, noise and sleep 
 ```sh
 swiftc -O -o /tmp/logic KidClockApp/Core/SleepSchedule.swift KidClockApp/Core/BatteryReceipt.swift \
   KidClockApp/Core/MidiSynth.swift KidClockApp/Core/NoiseSynth.swift KidClockApp/Core/SleepTimer.swift \
-  KidClockApp/Core/SoundCatalog.swift KidClockApp/Core/DesignStyle.swift LogicTests/main.swift && /tmp/logic
+  KidClockApp/Core/SoundCatalog.swift KidClockApp/Core/DesignStyle.swift KidClockApp/Core/Ambient.swift LogicTests/main.swift && /tmp/logic
 ```
 
 ## Android

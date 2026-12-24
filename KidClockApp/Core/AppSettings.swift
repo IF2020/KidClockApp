@@ -35,6 +35,8 @@ final class AppSettings: ObservableObject {
     @Published var starCount: Int { didSet { defaults.set(starCount, forKey: Keys.starCount) } }
     /// Software dimming of the artwork, 0.01...1.
     @Published var strokeOpacity: Double { didSet { defaults.set(strokeOpacity, forKey: Keys.opacity) } }
+    /// Show the richer, moving screens while the device is charging.
+    @Published var livelyWhenCharging: Bool { didSet { defaults.set(livelyWhenCharging, forKey: Keys.lively) } }
     @Published var nightColor: NightColor { didSet { defaults.set(nightColor.rawValue, forKey: Keys.color) } }
     @Published var wakeSound: WakeSound { didSet { defaults.set(wakeSound.rawValue, forKey: Keys.sound) } }
     /// Sleep sounds: what to play (see SoundChoice ids), the timer, volume, and whether it starts with Sleep Mode.
@@ -62,6 +64,7 @@ final class AppSettings: ObservableObject {
         starsEnabled = defaults.object(forKey: Keys.stars) as? Bool ?? true
         starCount = defaults.object(forKey: Keys.starCount) as? Int ?? 8
         strokeOpacity = defaults.object(forKey: Keys.opacity) as? Double ?? 0.6
+        livelyWhenCharging = defaults.object(forKey: Keys.lively) as? Bool ?? true
         nightColor = NightColor(rawValue: defaults.string(forKey: Keys.color) ?? "") ?? .amber
         wakeSound = WakeSound(rawValue: defaults.string(forKey: Keys.sound) ?? "") ?? .silent
         sleepSoundID = defaults.string(forKey: Keys.sleepSound) ?? SoundCatalog.defaultChoice.id
@@ -92,7 +95,8 @@ final class AppSettings: ObservableObject {
         WakeCalculator.nextWakeIsWeekend(after: Date(), weekdayMinutes: weekdayWakeMinutes, weekendMinutes: weekendWakeMinutes)
     }
 
-    private enum Keys {
+    enum Keys {
+        static let lively = "livelyWhenCharging"
         static let weekday = "weekdayWakeMinutes"
         static let weekend = "weekendWakeMinutes"
         static let digits = "showDigits"

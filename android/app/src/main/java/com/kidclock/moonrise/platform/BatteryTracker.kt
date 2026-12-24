@@ -31,13 +31,14 @@ class BatteryTracker(private val context: Context) {
         return BatterySnapshot(level, now, wasUnpluggedOnly = !plugged)
     }
 
-    /** Watches for the charger being connected during the night. */
-    fun watchForCharging(onPluggedIn: () -> Unit) {
+    /** Reports the charger being connected or pulled out during the night. */
+    fun watchCharger(onChange: (Boolean) -> Unit) {
         stopWatching()
         val r = object : BroadcastReceiver() {
-            override fun onReceive(c: Context, i: Intent) = onPluggedIn()
+            override fun onReceive(c: Context, i: Intent) = onChange(i.action == Intent.ACTION_POWER_CONNECTED)
         }
-        context.registerReceiver(r, IntentFilter(Intent.ACTION_POWER_CONNECTED))
+        val filter = IntentFilter(Intent.ACTION_POWER_CONNECTED).apply { addAction(Intent.ACTION_POWER_DISCONNECTED) }
+        context.registerReceiver(r, filter)
         receiver = r
     }
 

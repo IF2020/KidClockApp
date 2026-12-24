@@ -41,7 +41,7 @@ class MainActivity : ComponentActivity() {
         val settings = app.settings
         val session = app.session
         ScreenshotScene.readFrom(this)
-        ScreenshotScene.current?.schedule()?.let(session::showForScreenshot)
+        ScreenshotScene.current?.schedule()?.let { session.showForScreenshot(it, ScreenshotScene.charging) }
         ScreenshotScene.style?.let { settings.designStyle = it }
 
         setContent {

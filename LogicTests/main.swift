@@ -1,7 +1,7 @@
 // Foundation-only checks for the sleep-trainer logic. Runs on macOS or Linux:
 //   swiftc -O -o /tmp/logic KidClockApp/Core/SleepSchedule.swift KidClockApp/Core/BatteryReceipt.swift \
 //     KidClockApp/Core/MidiSynth.swift KidClockApp/Core/NoiseSynth.swift KidClockApp/Core/SleepTimer.swift \
-//     KidClockApp/Core/SoundCatalog.swift KidClockApp/Core/DesignStyle.swift LogicTests/main.swift && /tmp/logic   (run from the repository root)
+//     KidClockApp/Core/SoundCatalog.swift KidClockApp/Core/DesignStyle.swift KidClockApp/Core/Ambient.swift LogicTests/main.swift && /tmp/logic   (run from the repository root)
 import Foundation
 
 var failures = 0
@@ -210,5 +210,11 @@ check(WakeCalculator.nextWakeIsWeekend(after: fri, weekdayMinutes: 405, weekendM
 check(!WakeCalculator.nextWakeIsWeekend(after: sun, weekdayMinutes: 405, weekendMinutes: 435, calendar: cal), "Sunday night edits the weekday time")
 check(DesignStyle(rawValue: "dial") == .dial && DesignStyle.allCases.count == 6, "six looks")
 check(DesignStyle.allCases.filter { !$0.brightMorning } == [.classic, .dial], "only Classic and The Dial keep a black morning")
+
+// Lively screens: stars and movement match Android (same numbers in LogicTest.kt).
+check(Ambient.stars.count == 60 && Ambient.stars.allSatisfy { (0..<1).contains($0.x) && (0..<0.7).contains($0.y) }, "60 stars in the upper sky")
+check(abs(Ambient.stars[0].x - 0.5226057) < 1e-6 && abs(Ambient.stars[59].y - 0.3814979) < 1e-6, "same stars on both platforms")
+check(Ambient.loop(130, period: 260, offset: 0.75) == 0.25 && abs(Ambient.breath(at: 1.5) - 1) < 1e-9, "loops and breathing")
+check(Ambient.shootingStar(at: 1.25) == 0.5 && Ambient.shootingStar(at: 20) == nil && Ambient.shootingStar(at: 151.25) != nil, "a shooting star every 150 s")
 
 if failures == 0 { print("All logic checks passed") } else { print("\(failures) check(s) failed"); exit(1) }

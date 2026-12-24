@@ -23,6 +23,15 @@ enum ScreenshotScene: String {
         #endif
     }
 
+    /// Debug builds only: `-MRCharging YES` shows the lively screens. Simulators can't report a charger.
+    static var charging: Bool {
+        #if DEBUG
+        return UserDefaults.standard.bool(forKey: "MRCharging")
+        #else
+        return false
+        #endif
+    }
+
     /// A fixed point in a night for the child-facing scenes.
     func schedule(now: Date = Date()) -> SleepSchedule? {
         let h: TimeInterval = 3600

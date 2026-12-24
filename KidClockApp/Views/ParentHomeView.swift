@@ -9,6 +9,7 @@ struct ParentHomeView: View {
     @Environment(\.requestReview) private var requestReview
     @State private var showGuidedAccessTip = false
     @State private var pinDraft = ""
+    @State private var pendingStart: PendingStart?
 
     private let napOptions = [45, 60, 90, 120]
 
@@ -38,6 +39,12 @@ struct ParentHomeView: View {
                     GuidedAccessTipView()
                 }
                 .onAppear { pinDraft = settings.pin }
+                .alert("Will it last until the sun?", isPresented: warningShown, presenting: pendingStart) { pending in
+                    Button("Start anyway") { pending.start() }
+                    Button("Not yet", role: .cancel) {}
+                } message: { pending in
+                    Text(pending.warning)
+                }
                 .task { await showScreenshotScene(proxy) }
             }
         }
@@ -96,8 +103,7 @@ struct ParentHomeView: View {
             HStack(spacing: 8) {
                 ForEach(napOptions, id: \.self) { minutes in
                     Button {
-                        session.startNap(minutes: minutes)
-                        SoundPlayer.shared.startForSleepMode(settings: settings)
+                        checkThenStart(duration: TimeInterval(minutes * 60)) { session.startNap(minutes: minutes) }
                     } label: {
                         Text(napLabel(minutes))
                             .fontWeight(.medium)
@@ -217,8 +223,25 @@ struct ParentHomeView: View {
     }
 
     private func startNight() {
-        session.startNight(settings: settings)
-        SoundPlayer.shared.startForSleepMode(settings: settings)
+        let duration = SessionController.nextWake(settings: settings).timeIntervalSinceNow
+        checkThenStart(duration: duration) { session.startNight(settings: settings) }
+    }
+
+    /// Starts straight away, unless the battery or a power setting could stop the clock before wake time.
+    private func checkThenStart(duration: TimeInterval, _ begin: @escaping () -> Void) {
+        let start = {
+            begin()
+            SoundPlayer.shared.startForSleepMode(settings: settings)
+        }
+        if let warning = session.startWarning(settings: settings, duration: duration) {
+            pendingStart = PendingStart(warning: warning, start: start)
+        } else {
+            start()
+        }
+    }
+
+    private var warningShown: Binding<Bool> {
+        Binding { pendingStart != nil } set: { if !$0 { pendingStart = nil } }
     }
 
     /// A still of the night screen for the Display section's preview.
@@ -251,6 +274,12 @@ struct ParentHomeView: View {
     }
 }
 
+/// A night or nap waiting for the parent to read a battery warning.
+private struct PendingStart {
+    let warning: String
+    let start: () -> Void
+}
+
 /// Section headings and footers in the look's own tint, readable on every page colour.
 struct LookText: View {
     private let text: String
@@ -277,7 +306,7 @@ extension View {
     }
 }
 
-/// "Sleep Cycle: 10h 15m • Battery used: 2% (Eco-OLED)"
+/// "Sleep Cycle: 10h 15m • Battery used: 12%"
 private struct ReceiptBanner: View {
     let receipt: BatteryReceipt
     let style: DesignStyle

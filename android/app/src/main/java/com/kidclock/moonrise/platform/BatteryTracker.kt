@@ -15,7 +15,8 @@ import com.kidclock.moonrise.core.BatterySnapshot
 class BatteryTracker(private val context: Context) {
     private var receiver: BroadcastReceiver? = null
 
-    private fun read(): Pair<Float?, Boolean> {
+    /** Current level (null if unknown) and whether a charger is attached. */
+    fun read(): Pair<Float?, Boolean> {
         val intent = context.registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
             ?: return null to false
         val level = intent.getIntExtra(BatteryManager.EXTRA_LEVEL, -1)

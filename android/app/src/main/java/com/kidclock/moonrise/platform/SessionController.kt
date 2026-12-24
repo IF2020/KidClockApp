@@ -5,6 +5,7 @@ import android.content.SharedPreferences
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import com.kidclock.moonrise.core.BatteryForecast
 import com.kidclock.moonrise.core.BatteryReceipt
 import com.kidclock.moonrise.core.BatterySnapshot
 import com.kidclock.moonrise.core.SessionKind
@@ -32,9 +33,16 @@ class SessionController(context: Context, private val prefs: SharedPreferences) 
         schedule = s
     }
 
-    fun startNight(settings: AppSettings, now: Long = System.currentTimeMillis()) {
-        val wake = WakeCalculator.nextWake(now, settings.weekdayWakeMinutes, settings.weekendWakeMinutes)
-        begin(SleepSchedule.night(now, wake))
+    fun startNight(settings: AppSettings, now: Long = System.currentTimeMillis()) =
+        begin(SleepSchedule.night(now, nextWake(settings, now)))
+
+    fun nextWake(settings: AppSettings, now: Long = System.currentTimeMillis()): Long =
+        WakeCalculator.nextWake(now, settings.weekdayWakeMinutes, settings.weekendWakeMinutes)
+
+    /** A battery warning to show before starting, or null when the charge should last. */
+    fun startWarning(settings: AppSettings, duration: Long): String? {
+        val (level, pluggedIn) = battery.read()
+        return BatteryForecast.warning(level, pluggedIn, duration, settings.drainPerHour.toDouble())
     }
 
     fun startNap(minutes: Int, now: Long = System.currentTimeMillis()) =
@@ -75,6 +83,7 @@ class SessionController(context: Context, private val prefs: SharedPreferences) 
             val snap = if (pluggedNow) snap0.copy(wasUnpluggedOnly = false) else snap0
             val r = BatteryReceipt.make(snap, endLevel, now)
             receipt = r
+            BatteryForecast.learn(r, settings.drainPerHour.toDouble())?.let { settings.drainPerHour = it.toFloat() }
             val reachedSun = now >= current.wake
             if (current.kind == SessionKind.NIGHT && reachedSun && r.isEfficient) {
                 settings.efficientMornings += 1
@@ -91,7 +100,7 @@ class SessionController(context: Context, private val prefs: SharedPreferences) 
     /** Demo sessions end by themselves a few seconds after the sun appears. */
     fun finishDemoIfNeeded(now: Long = System.currentTimeMillis()) {
         val s = schedule ?: return
-        if (s.kind == SessionKind.DEMO && now >= s.wake + 4_000) schedule = null
+        if (s.kind == SessionKind.DEMO && now >= s.sunUp + 4_000) schedule = null
     }
 
     // Persistence, so a relaunch in the night (or the OS killing the app) resumes the same session.

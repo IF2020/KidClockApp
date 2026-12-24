@@ -32,8 +32,19 @@ object MoonSunGeometry {
     private val outerStart = atan2(iy, ix)            // ≈ 58°
     private val innerStart = atan2(iy, ix - INNER_D)  // ≈ 88°
 
-    /** One sample of the contour: its crescent position and its angle on the full circle. */
-    class Sample(val mx: Double, val my: Double, val angle: Double)
+    /** One sample of the contour: where it sits on the crescent (m), the full moon (c) and the sun (s). */
+    class Sample(val mx: Double, val my: Double, angle: Double) {
+        val cx = 0.8 * cos(angle)
+        val cy = -0.8 * sin(angle)
+        val sx: Double
+        val sy: Double
+
+        init {
+            val (x, y) = sunPoint(angle)
+            sx = x
+            sy = y
+        }
+    }
 
     val contour: List<Sample> by lazy { contour(SAMPLES) }
 
@@ -59,8 +70,6 @@ object MoonSunGeometry {
         return out
     }
 
-    private fun circlePoint(angle: Double) = 0.8 * cos(angle) to -0.8 * sin(angle)
-
     private fun sunPoint(angle: Double): Pair<Double, Double> {
         val core = 0.62
         val rayLength = 0.36
@@ -79,10 +88,8 @@ object MoonSunGeometry {
         val wax = smoothstep(min(1.0, k * 2))          // crescent → full moon
         val shine = smoothstep(max(0.0, k * 2 - 1))    // full moon → sun
         contour.forEachIndexed { i, s ->
-            val (cx, cy) = circlePoint(s.angle)
-            val (sx, sy) = sunPoint(s.angle)
-            out[i * 2] = lerp(lerp(s.mx, cx, wax), sx, shine).toFloat()
-            out[i * 2 + 1] = lerp(lerp(s.my, cy, wax), sy, shine).toFloat()
+            out[i * 2] = lerp(lerp(s.mx, s.cx, wax), s.sx, shine).toFloat()
+            out[i * 2 + 1] = lerp(lerp(s.my, s.cy, wax), s.sy, shine).toFloat()
         }
         return out
     }

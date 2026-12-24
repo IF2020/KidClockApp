@@ -35,6 +35,8 @@ fun ScreenPinningTip(onDismiss: () -> Unit) {
                 Heading("Every bedtime")
                 Step(1, "Tap Start Sleep Mode.")
                 Step(2, "Android asks to pin the app. Tap Got it / Pin.")
+                Heading("If the phone isn't plugged in")
+                Step(1, "Turn on Airplane mode if you don't need calls. It saves battery and keeps notifications away.")
                 Heading("In the morning")
                 Step(1, "Hold the padlock for 3 seconds. MoonRise unpins itself and shows the battery receipt.")
                 Text(

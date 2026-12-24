@@ -42,10 +42,12 @@ final class SoundPlayer: ObservableObject {
         errorMessage = nil
         timer = timerMinutes > 0 ? SleepTimer(start: Date(), minutes: timerMinutes) : nil
         remaining = timer.map { $0.remaining(at: Date()) } ?? 0
-        startTicker()
+        updateTicker()
 
         do {
             try AVAudioSession.sharedInstance().setCategory(.playback, mode: .default)
+            // Nothing here needs quick reactions, so ask for big buffers: the processor wakes less often.
+            try? AVAudioSession.sharedInstance().setPreferredIOBufferDuration(0.09)
             try AVAudioSession.sharedInstance().setActive(true)
         } catch {
             // Playback still usually works with the default session.
@@ -89,6 +91,7 @@ final class SoundPlayer: ObservableObject {
         play(choice, timerMinutes: 0, volume: Double(volume))
         timer = keep
         if let keep { remaining = keep.remaining(at: Date()) }
+        updateTicker()
     }
 
     /// Starts, changes or cancels the timer for what is playing now.
@@ -96,6 +99,7 @@ final class SoundPlayer: ObservableObject {
         guard isPlaying else { return }
         timer = minutes > 0 ? SleepTimer(start: Date(), minutes: minutes) : nil
         remaining = timer.map { $0.remaining(at: Date()) } ?? 0
+        updateTicker()
         applyVolume()
     }
 
@@ -141,10 +145,16 @@ final class SoundPlayer: ObservableObject {
         filePlayer?.volume = currentVolume
     }
 
-    private func startTicker() {
-        ticker = Timer.scheduledTimer(withTimeInterval: 0.5, repeats: true) { [weak self] _ in
+    /// Counts down only while a timer is set, so a sound left on all night has nothing ticking behind it.
+    private func updateTicker() {
+        ticker?.invalidate()
+        ticker = nil
+        guard timer != nil else { return }
+        let t = Timer.scheduledTimer(withTimeInterval: 0.5, repeats: true) { [weak self] _ in
             Task { @MainActor in self?.tick() }
         }
+        t.tolerance = 0.1
+        ticker = t
     }
 
     private func tick() {
@@ -153,6 +163,7 @@ final class SoundPlayer: ObservableObject {
         remaining = timer.remaining(at: now)
         if timer.isFinished(at: now) {
             stop()
+            cached = nil // several MB that nobody needs for the rest of the night
         } else {
             applyVolume()
         }

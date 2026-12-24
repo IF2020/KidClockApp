@@ -78,7 +78,7 @@ fun SleepModeScreen(schedule: SleepSchedule, settings: AppSettings, session: Ses
     }
 
     // The overnight redraw schedule: a frame every 5 minutes (1 minute with corner digits),
-    // 30 fps only during the final sunrise morph. Nothing at all is drawn in between.
+    // 30 fps only during the 20-second sunrise at wake. Nothing at all is drawn in between.
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
     val coarse = if (settings.showDigits || settings.designStyle.needsMinuteRedraws) 60_000L else 300_000L
     LaunchedEffect(schedule, coarse, resumeTick) {
@@ -92,6 +92,8 @@ fun SleepModeScreen(schedule: SleepSchedule, settings: AppSettings, session: Ses
 
     val state = schedule.state(now)
     val (sx, sy) = BurnInShift.offset(now)
+    val keepAwake = schedule.keepsScreenOn(now)
+    LaunchedEffect(schedule, keepAwake) { ScreenControl.setKeepAwake(activity, keepAwake) }
     val brightMorning = settings.designStyle.brightMorning
 
     LaunchedEffect(state.stage) {
@@ -108,7 +110,7 @@ fun SleepModeScreen(schedule: SleepSchedule, settings: AppSettings, session: Ses
     if (isDemo) {
         // The demo ends by itself a few seconds after the sun appears.
         LaunchedEffect(schedule) {
-            delay(schedule.duration + 4_200)
+            delay(schedule.duration + schedule.morph + 4_200)
             session.finishDemoIfNeeded()
         }
     }

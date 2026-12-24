@@ -80,7 +80,7 @@ object SoundPlayer {
         errorMessage = null
         timer = if (timerMinutes > 0) SleepTimer(System.currentTimeMillis(), timerMinutes) else null
         remainingMs = timer?.remainingMs(System.currentTimeMillis()) ?: 0L
-        startTicker()
+        updateTicker()
         requestFocus()
 
         if (choice is SoundChoice.File && !SoundCatalog.isMidi(choice.name)) {
@@ -125,6 +125,7 @@ object SoundPlayer {
         play(choice, 0, volume)
         timer = keep
         keep?.let { remainingMs = it.remainingMs(System.currentTimeMillis()) }
+        updateTicker()
     }
 
     /** Starts, changes or cancels the timer for what is playing now. */
@@ -132,6 +133,7 @@ object SoundPlayer {
         if (!isPlaying) return
         timer = if (minutes > 0) SleepTimer(System.currentTimeMillis(), minutes) else null
         remainingMs = timer?.remainingMs(System.currentTimeMillis()) ?: 0L
+        updateTicker()
         applyVolume()
     }
 
@@ -175,14 +177,23 @@ object SoundPlayer {
         media?.setVolume(v, v)
     }
 
-    private fun startTicker() {
+    /** Counts down only while a timer is set, so a sound left on all night has nothing ticking behind it. */
+    private fun updateTicker() {
+        tickJob?.cancel()
+        tickJob = null
+        if (timer == null) return
         tickJob = scope.launch {
             while (isActive) {
                 delay(500)
-                val t = timer ?: continue
+                val t = timer ?: break
                 val now = System.currentTimeMillis()
                 remainingMs = t.remainingMs(now)
-                if (t.isFinished(now)) stop() else applyVolume()
+                if (t.isFinished(now)) {
+                    stop()
+                    cached = null // several MB that nobody needs for the rest of the night
+                } else {
+                    applyVolume()
+                }
             }
         }
     }
@@ -296,7 +307,7 @@ private class PcmLoop(private val samples: FloatArray, attributes: AudioAttribut
                 .build(),
         )
         .setTransferMode(AudioTrack.MODE_STREAM)
-        .setBufferSizeInBytes(maxOf(minBuffer, rate * 4 / 2)) // about half a second
+        .setBufferSizeInBytes(maxOf(minBuffer, rate * 4)) // about a second
         .build()
 
     @Volatile private var running = false
@@ -314,7 +325,12 @@ private class PcmLoop(private val samples: FloatArray, attributes: AudioAttribut
                 val written = track.write(samples, pos, n, AudioTrack.WRITE_NON_BLOCKING)
                 if (written < 0) break
                 if (written == 0) {
-                    Thread.sleep(20)
+                    // The buffer holds about a second, so a few top-ups a second are plenty.
+                    try {
+                        Thread.sleep(200)
+                    } catch (_: InterruptedException) {
+                        break // stop() was called
+                    }
                     continue
                 }
                 pos += written
@@ -330,6 +346,7 @@ private class PcmLoop(private val samples: FloatArray, attributes: AudioAttribut
     fun stop() {
         runCatching { track.setVolume(0f) }
         running = false
+        thread?.interrupt()
         thread?.join(1_000)
         runCatching {
             track.pause()

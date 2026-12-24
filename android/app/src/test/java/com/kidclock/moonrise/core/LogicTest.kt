@@ -3,6 +3,7 @@ package com.kidclock.moonrise.core
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.LocalDateTime
@@ -46,7 +47,7 @@ class LogicTest {
 
     @Test fun nightStages() {
         assertEquals(30 * minute, night.warmup)
-        assertEquals(5 * minute, night.morph)
+        assertEquals(20_000L, night.morph)
 
         var s = night.state(start)
         assertEquals(NightStage.DEEP_NIGHT, s.stage)
@@ -63,26 +64,84 @@ class LogicTest {
         assertEquals(1.0 / 3.0, s.warmth, 0.001)
         assertEquals(0.0, s.morph, 0.0)
 
-        s = night.state(wake - 150_000)
+        s = night.state(wake + 10_000)
         assertEquals(0.5, s.morph, 0.001)
-        assertTrue(night.needsSmoothAnimation(wake - 150_000))
+        assertTrue(night.needsSmoothAnimation(wake))
+        assertTrue(night.needsSmoothAnimation(wake + 19_000))
+        assertFalse(night.needsSmoothAnimation(wake - 1))
+        assertFalse(night.needsSmoothAnimation(wake + 21_000))
         assertFalse(night.needsSmoothAnimation(start + 60 * minute))
 
         s = night.state(wake)
         assertEquals(NightStage.OK_TO_WAKE, s.stage)
-        assertEquals(1.0, s.morph, 0.0)
+        assertEquals(0.0, s.morph, 0.0)
         assertEquals(1.0, s.warmth, 0.0)
+        assertEquals(1.0, night.state(night.sunUp).morph, 0.0)
+        assertTrue(night.keepsScreenOn(wake + 120 * minute))
+        assertFalse(night.keepsScreenOn(wake + 180 * minute))
+    }
+
+    /** The rule for the child: never any sun before wake time, not even a hint of one. */
+    @Test fun noSunBeforeWakeTime() {
+        for (t in start until wake step 30_000L) {
+            assertEquals(0.0, night.state(t).morph, 0.0)
+            assertNotEquals(NightStage.OK_TO_WAKE, night.state(t).stage)
+        }
+        assertEquals(0.0, night.state(wake - 1).morph, 0.0)
+    }
+
+    /** Follows the redraw loop through a whole night: the sun is never early or late, and few frames are drawn. */
+    @Test fun wholeNightOfRedraws() {
+        for ((coarse, limit) in listOf(5 * minute to 160, minute to 750)) {
+            var t = start
+            var overnight = 0
+            while (t < wake) {
+                overnight++
+                t = SleepTimeline.nextRedraw(t, night, coarse)
+            }
+            assertEquals(wake, t)
+            assertTrue("$overnight redraws", overnight <= limit)
+            var sunrise = 0
+            while (night.state(t).morph < 1.0) {
+                sunrise++
+                t = SleepTimeline.nextRedraw(t, night, coarse)
+            }
+            assertTrue(t <= night.sunUp + SleepTimeline.SMOOTH_INTERVAL)
+            assertTrue("$sunrise frames", sunrise <= 620)
+        }
+    }
+
+    @Test fun startingJustBeforeWakeTimeWakesTheSameMorning() {
+        assertEquals(date(2026, 12, 15, 6, 45), WakeCalculator.nextWake(date(2026, 12, 15, 6, 40), weekday, weekend, london))
+    }
+
+    @Test fun batteryForecast() {
+        val night11 = 11 * 3_600_000L
+        assertEquals(33, BatteryForecast.needed(night11, 0.0))
+        assertEquals(16, BatteryForecast.needed(night11, 1.0))
+        assertEquals(100, BatteryForecast.needed(night11, 20.0))
+        assertTrue(BatteryForecast.warning(0.20f, false, night11, 0.0)!!.contains("20%"))
+        assertNull(BatteryForecast.warning(0.20f, true, night11, 0.0))
+        assertNull(BatteryForecast.warning(0.33f, false, night11, 0.0))
+        assertNull(BatteryForecast.warning(null, false, night11, 0.0))
+
+        fun used(percent: Int, hours: Int, unplugged: Boolean = true) = BatteryReceipt(hours * 3_600_000L, percent, unplugged)
+        assertEquals(2.0, BatteryForecast.learn(used(20, 10), 0.0)!!, 1e-9)
+        assertEquals(4.0, BatteryForecast.learn(used(40, 10), 2.0)!!, 1e-9)
+        assertEquals(3.0, BatteryForecast.learn(used(20, 10), 4.0)!!, 1e-9)
+        assertNull(BatteryForecast.learn(used(20, 10, unplugged = false), 0.0))
+        assertNull(BatteryForecast.learn(used(5, 1), 0.0))
     }
 
     @Test fun napAndDemoProportions() {
         val nap = SleepSchedule.nap(start, 45 * minute)
         assertEquals(11 * minute + 15_000, nap.warmup)
-        assertEquals(5 * minute, nap.morph)
+        assertEquals(20_000L, nap.morph)
 
         val demo = SleepSchedule.demo(start)
-        assertEquals(10_000L, demo.duration)
+        assertEquals(start + 10_000, demo.sunUp)
         assertEquals(3, demo.state(start + 3_000).litStars(6))
-        assertEquals(NightStage.OK_TO_WAKE, demo.state(start + 10_000).stage)
+        assertEquals(1.0, demo.state(start + 10_000).morph, 0.0)
     }
 
     @Test fun redrawsEveryFiveMinutesOvernightAndSmoothlyAtSunrise() {
@@ -93,8 +152,8 @@ class LogicTest {
         // Never jumps over the start of the warm-up.
         val beforeWarmup = night.warmupStart - 30_000
         assertTrue(SleepTimeline.nextRedraw(beforeWarmup, night, 5 * minute) <= night.warmupStart)
-        // 30 fps during the morph.
-        assertEquals(SleepTimeline.SMOOTH_INTERVAL, SleepTimeline.nextRedraw(wake - 60_000, night, 5 * minute) - (wake - 60_000))
+        // 30 fps during the sunrise.
+        assertEquals(SleepTimeline.SMOOTH_INTERVAL, SleepTimeline.nextRedraw(wake + 5_000, night, 5 * minute) - (wake + 5_000))
     }
 
     @Test fun burnInShiftStaysSmallAndMoves() {
@@ -107,11 +166,11 @@ class LogicTest {
     @Test fun batteryReceiptTexts() {
         val snap = BatterySnapshot(0.80f, start, wasUnpluggedOnly = true)
         val r = BatteryReceipt.make(snap, 0.78f, start + 10 * 3_600_000L + 15 * minute)
-        assertEquals("Sleep Cycle: 10h 15m • Battery used: 2% (Eco-OLED)", r.text)
+        assertEquals("Sleep Cycle: 10h 15m • Battery used: 2%", r.text)
         assertTrue(r.isEfficient)
 
         val plugged = BatteryReceipt.make(BatterySnapshot(0.5f, start, false), 0.9f, start + 10 * 3_600_000L + 15 * minute)
-        assertEquals("Sleep Cycle: 10h 15m • Eco-OLED Active (Zero Blue Light)", plugged.text)
+        assertEquals("Sleep Cycle: 10h 15m • Plugged in", plugged.text)
 
         val heavy = BatteryReceipt.make(snap, 0.70f, start + 3_600_000L)
         assertEquals(10, heavy.batteryDelta)

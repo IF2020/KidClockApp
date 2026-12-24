@@ -45,6 +45,8 @@ final class AppSettings: ObservableObject {
     @Published var pinEnabled: Bool { didSet { defaults.set(pinEnabled, forKey: Keys.pinEnabled) } }
     @Published var pin: String { didSet { defaults.set(pin, forKey: Keys.pin) } }
     @Published var efficientMornings: Int { didSet { defaults.set(efficientMornings, forKey: Keys.mornings) } }
+    /// Battery percent per hour measured on this device during past nights. 0 until there is one.
+    @Published var drainPerHour: Double { didSet { defaults.set(drainPerHour, forKey: Keys.drain) } }
     @Published var reviewRequested: Bool { didSet { defaults.set(reviewRequested, forKey: Keys.reviewed) } }
     /// Which look the app uses (Classic, Storybook, Dial, Sky Journey, Sleepy Buddy, Learn the Clock).
     @Published var designStyle: DesignStyle { didSet { defaults.set(designStyle.rawValue, forKey: Keys.style) } }
@@ -69,6 +71,7 @@ final class AppSettings: ObservableObject {
         pinEnabled = defaults.object(forKey: Keys.pinEnabled) as? Bool ?? false
         pin = defaults.string(forKey: Keys.pin) ?? ""
         efficientMornings = defaults.object(forKey: Keys.mornings) as? Int ?? 0
+        drainPerHour = defaults.object(forKey: Keys.drain) as? Double ?? 0
         reviewRequested = defaults.object(forKey: Keys.reviewed) as? Bool ?? false
         designStyle = DesignStyle(rawValue: defaults.string(forKey: Keys.style) ?? "") ?? .classic
         if let shot = ScreenshotScene.style { designStyle = shot }
@@ -105,6 +108,7 @@ final class AppSettings: ObservableObject {
         static let pinEnabled = "pinEnabled"
         static let pin = "parentPIN"
         static let mornings = "efficientMornings"
+        static let drain = "drainPerHour"
         static let reviewed = "reviewRequested"
         static let style = "designStyle"
         static let routineDone = "routineDone"

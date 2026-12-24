@@ -29,7 +29,7 @@ enum ScreenshotScene: String {
         switch self {
         case .night: return .night(from: now.addingTimeInterval(-2 * h), until: now.addingTimeInterval(8 * h))
         case .warmup: return .night(from: now.addingTimeInterval(-9 * h), until: now.addingTimeInterval(15 * 60))
-        case .morph: return .night(from: now.addingTimeInterval(-10 * h), until: now.addingTimeInterval(140))
+        case .morph: return .night(from: now.addingTimeInterval(-10 * h), until: now.addingTimeInterval(-2))
         case .sun: return .night(from: now.addingTimeInterval(-11 * h), until: now.addingTimeInterval(-h))
         case .demo: return .demo(from: now.addingTimeInterval(-60))
         default: return nil

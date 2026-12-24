@@ -25,7 +25,7 @@ private struct Frame {
 /// the circle); second half, the circle grows sunshine rays.
 struct MoonSunBody: Shape {
     var t: CGFloat
-    var samples = 720
+    private static let samples = contour(720)
 
     var animatableData: CGFloat {
         get { t }
@@ -42,8 +42,16 @@ struct MoonSunBody: Shape {
     private static let outerStart: CGFloat = atan2(iy, ix)               // ≈ 58°
     private static let innerStart: CGFloat = atan2(iy, ix - innerD)      // ≈ 88°
 
-    /// One sample of the contour: its crescent position and its angle on the full circle.
-    struct Sample { var moon: CGPoint; var angle: CGFloat }
+    /// One sample of the contour: where it sits on the crescent, the full moon and the sun.
+    struct Sample {
+        let moon: CGPoint, circle: CGPoint, sun: CGPoint
+
+        init(moon: CGPoint, angle: CGFloat) {
+            self.moon = moon
+            circle = MoonSunBody.circlePoint(angle)
+            sun = MoonSunBody.sunPoint(angle)
+        }
+    }
 
     static func contour(_ n: Int) -> [Sample] {
         // Split samples proportionally to arc length.
@@ -88,11 +96,9 @@ struct MoonSunBody: Shape {
         let wax = smoothstep(min(1, k * 2))          // crescent → full moon
         let shine = smoothstep(max(0, k * 2 - 1))    // full moon → sun
         var path = Path()
-        for (i, s) in Self.contour(samples).enumerated() {
-            let c = Self.circlePoint(s.angle)
-            let sun = Self.sunPoint(s.angle)
-            let x = lerp(lerp(s.moon.x, c.x, wax), sun.x, shine)
-            let y = lerp(lerp(s.moon.y, c.y, wax), sun.y, shine)
+        for (i, s) in Self.samples.enumerated() {
+            let x = lerp(lerp(s.moon.x, s.circle.x, wax), s.sun.x, shine)
+            let y = lerp(lerp(s.moon.y, s.circle.y, wax), s.sun.y, shine)
             let pt = f.p(x, y)
             if i == 0 { path.move(to: pt) } else { path.addLine(to: pt) }
         }

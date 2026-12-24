@@ -32,6 +32,8 @@ class AppSettings(private val prefs: SharedPreferences) {
     /** Ask Android to pin the app (screen pinning) while Sleep Mode runs. */
     var pinScreen by boolPref("pinScreen", false)
     var efficientMornings by intPref("efficientMornings", 0)
+    /** Battery percent per hour measured on this device during past nights. 0 until there is one. */
+    var drainPerHour by floatPref("drainPerHour", 0f)
     var reviewRequested by boolPref("reviewRequested", false)
     /** Which look the app uses (Classic, Storybook, Dial, Sky Journey, Sleepy Buddy, Learn the Clock). */
     var designStyle by enumPref("designStyle", DesignStyle.CLASSIC)

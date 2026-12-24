@@ -113,7 +113,8 @@ fun DrawScope.drawLivelySky(input: SceneInput, t: Double, brightMorning: Boolean
 /** Hills and fireflies along the bottom, for the looks whose battery version floats on black. [top] is where the grass starts. */
 fun DrawScope.drawMeadow(day: Float, top: Float, t: Double) {
     val d = 1 - top
-    drawPath(hillPath(top + 0.15f * d, 0.25f, top - 0.3f * d, 0.5f, top + 0.1f * d, 0.78f, top + 0.5f * d, 1f, top), mixHex(0x1C1730, 0x8DBF73, day))
+    val k = min(d, 0.14f) // Gentle slopes, however tall the hill.
+    drawPath(hillPath(top + 0.15f * k, 0.25f, top - 0.3f * k, 0.5f, top + 0.1f * k, 0.78f, top + 0.5f * k, 1f, top), mixHex(0x1C1730, 0x8DBF73, day))
     drawPath(hillPath(top + 0.6f * d, 0.55f, top + 0.2f * d, 1f, top + 0.5f * d), mixHex(0x130F22, 0x5F9A55, day))
     drawFireflies(t, 1 - day)
 }

@@ -92,7 +92,8 @@ func drawLivelySky(_ ctx: GraphicsContext, size: CGSize, input: SceneInput, time
 /// `top` is where the grass starts, as a fraction of the height.
 func drawMeadow(_ ctx: GraphicsContext, size: CGSize, day: Double, top: CGFloat, time: Double) {
     let d: CGFloat = 1 - top
-    let back = hillPath(size, left: top + 0.15 * d, [(0.25, top - 0.3 * d, 0.5, top + 0.1 * d), (0.78, top + 0.5 * d, 1, top)])
+    let k: CGFloat = min(d, 0.14) // Gentle slopes, however tall the hill.
+    let back = hillPath(size, left: top + 0.15 * k, [(0.25, top - 0.3 * k, 0.5, top + 0.1 * k), (0.78, top + 0.5 * k, 1, top)])
     let front = hillPath(size, left: top + 0.6 * d, [(0.55, top + 0.2 * d, 1, top + 0.5 * d)])
     ctx.fill(back, with: .color(mixColor(0x1C1730, 0x8DBF73, day)))
     ctx.fill(front, with: .color(mixColor(0x130F22, 0x5F9A55, day)))

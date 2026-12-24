@@ -1,5 +1,7 @@
 package com.kidclock.moonrise.ui
 
+import androidx.compose.ui.graphics.Paint
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.runtime.Composable
@@ -119,6 +121,52 @@ fun DrawScope.fillCrescent(c: Offset, r: Float, color: Color, alpha: Float = 1f)
     drawPath(moon, color, alpha = alpha)
 }
 
+/** Horizon light: transparent at [top], full colour at [bottom]. */
+private fun DrawScope.fillGlow(top: Float, bottom: Float, color: Color, alpha: Float) = drawRect(
+    Brush.verticalGradient(listOf(color.copy(alpha = 0f), color), startY = top, endY = bottom),
+    topLeft = Offset(-8f, top), size = Size(size.width + 16f, bottom - top), alpha = alpha,
+)
+
+/** Draws [content] as one flat picture at [alpha], so overlapping shapes don't show through each other. */
+private fun DrawScope.fadedLayer(alpha: Float, content: DrawScope.() -> Unit) {
+    drawContext.canvas.saveLayer(Rect(-8f, -8f, size.width + 8f, size.height + 8f), Paint().apply { this.alpha = alpha })
+    content()
+    drawContext.canvas.restore()
+}
+
+/** A tiny sun icon (disc and eight rays) that fits inside radius [r]. */
+fun DrawScope.fillSunGlyph(c: Offset, r: Float, color: Color) {
+    drawCircle(color, radius = r * 0.5f, center = c)
+    for (i in 0 until 8) {
+        val a = i * PI / 4
+        drawLine(color, polar(c, a, r * 0.76f), polar(c, a, r), strokeWidth = r * 0.2f, cap = StrokeCap.Round)
+    }
+}
+
+/** The Storybook moon: a sleeping crescent in a floppy nightcap. */
+fun DrawScope.drawNightcapMoon(c: Offset, r: Float) {
+    fun x(v: Float) = c.x + v * r
+    fun y(v: Float) = c.y + v * r
+    fillCrescent(c, r, hex(0xF2C55C))
+    val face = Path().apply {
+        moveTo(x(-0.72f), y(-0.12f)); quadraticTo(x(-0.6f), y(0f), x(-0.48f), y(-0.12f))
+        moveTo(x(-0.74f), y(0.3f)); quadraticTo(x(-0.6f), y(0.46f), x(-0.46f), y(0.3f))
+    }
+    drawPath(face, hex(0x2B2540), style = Stroke(width = max(1.5f, r * 0.06f), cap = StrokeCap.Round))
+    val cap = Path().apply {
+        moveTo(x(-0.86f), y(-0.56f))
+        cubicTo(x(-0.78f), y(-1.25f), x(-0.1f), y(-1.72f), x(0.52f), y(-1.5f))
+        cubicTo(x(0.86f), y(-1.38f), x(1.02f), y(-1.1f), x(1f), y(-0.78f))
+        cubicTo(x(0.84f), y(-1.08f), x(0.62f), y(-1.16f), x(0.3f), y(-0.98f))
+        quadraticTo(x(-0.35f), y(-1.1f), x(-0.86f), y(-0.56f))
+        close()
+    }
+    drawPath(cap, hex(0x5B6BB5))
+    val brim = Path().apply { moveTo(x(-0.84f), y(-0.6f)); quadraticTo(x(-0.4f), y(-1.1f), x(0.26f), y(-1f)) }
+    drawPath(brim, hex(0xE6E3F0), style = Stroke(width = r * 0.17f, cap = StrokeCap.Round))
+    drawCircle(hex(0xE6E3F0), radius = r * 0.13f, center = Offset(x(1f), y(-0.7f)))
+}
+
 /** Two eyes and a mouth: happy arcs when awake, closed sleepy ones otherwise. */
 fun DrawScope.drawFace(c: Offset, r: Float, awake: Boolean, color: Color, alpha: Float = 1f) {
     val p = Path()
@@ -196,29 +244,15 @@ private fun DrawScope.drawStorybook(input: SceneInput, measurer: TextMeasurer) {
     val day = input.day; val a = input.nightAlpha; val warmth = input.state.warmth.toFloat()
     if (day > 0) fillAll(hex(0xFFE3A3), day)
     if (warmth > 0 && day < 1) {
-        drawRect(hex(0x3A1E05), topLeft = Offset(0f, h * 0.62f), size = Size(w, h * 0.2f), alpha = warmth * 0.55f * a * (1 - day))
+        fillGlow(h * 0.46f, h * 0.82f, hex(0x3A1E05), warmth * a * (1 - day))
     }
     if (day < 1) {
         val na = (1 - day) * a
         drawNightStars(input.litStars, hex(0x8A6A2A), na)
         val mc = Offset(w * 0.5f + u * 0.03f, h * 0.36f)
         val r = u * 0.2f
-        fillCrescent(mc, r, hex(0xF2C55C), na)
-        val face = Path().apply {
-            moveTo(mc.x - r * 0.72f, mc.y - r * 0.12f)
-            quadraticTo(mc.x - r * 0.6f, mc.y, mc.x - r * 0.48f, mc.y - r * 0.12f)
-            moveTo(mc.x - r * 0.74f, mc.y + r * 0.3f)
-            quadraticTo(mc.x - r * 0.6f, mc.y + r * 0.46f, mc.x - r * 0.46f, mc.y + r * 0.3f)
-        }
-        drawPath(face, hex(0x2B2540), alpha = na, style = Stroke(width = max(2f, r * 0.06f), cap = StrokeCap.Round))
-        val tip = Offset(mc.x + r * 0.6f, mc.y - r * 1.5f)
-        val cap = Path().apply {
-            val b1 = polar(mc, -0.95, r); val b2 = polar(mc, 0.22, r * 0.98f)
-            moveTo(b1.x, b1.y); lineTo(b2.x, b2.y); lineTo(tip.x, tip.y); close()
-        }
-        drawPath(cap, hex(0x5B6BB5), alpha = na)
-        drawCircle(hex(0xE6E3F0), radius = r * 0.11f, center = tip, alpha = na)
-        drawZzz(measurer, Offset(mc.x + r * 0.85f, mc.y - r * 0.4f), u * 0.07f, hex(0x8A6A2A).copy(alpha = na))
+        fadedLayer(na) { drawNightcapMoon(mc, r) }
+        drawZzz(measurer, Offset(mc.x + r * 0.85f, mc.y - r * 0.25f), u * 0.07f, hex(0x8A6A2A).copy(alpha = na))
     }
     if (day > 0) {
         drawSun(Offset(w * 0.5f, h * 0.34f + (1 - day) * u * 0.3f), u * 0.16f,
@@ -322,10 +356,10 @@ private fun DrawScope.drawSkyJourney(input: SceneInput) {
     val day = input.day; val a = input.nightAlpha; val warmth = input.state.warmth.toFloat()
     if (day > 0) {
         fillAll(hex(0xFCE7C1), day)
-        drawRect(hex(0xFBD79A), topLeft = Offset(-8f, h * 0.48f), size = Size(w + 16, h * 0.22f), alpha = day)
+        fillGlow(h * 0.3f, h * 0.74f, hex(0xFBCB80), day)
     }
     if (warmth > 0 && day < 1) {
-        drawRect(hex(0x4A2606), topLeft = Offset(0f, h * 0.52f), size = Size(w, h * 0.18f), alpha = warmth * 0.6f * a * (1 - day))
+        fillGlow(h * 0.36f, h * 0.74f, hex(0x4A2606), warmth * a * (1 - day))
     }
     if (day < 1) {
         val na = (1 - day) * a
@@ -365,11 +399,38 @@ private fun DrawScope.drawSkyJourney(input: SceneInput) {
 // region 5 Sleepy Buddy
 
 /** Draws Pip, the round sleepy buddy, centred on [c] with body radius [s]. */
-fun DrawScope.drawPip(c: Offset, s: Float, body: Color, line: Color, awake: Boolean, alpha: Float = 1f) {
-    drawCircle(body, radius = s * 0.26f, center = Offset(c.x - s * 0.58f, c.y - s * 0.75f), alpha = alpha)
-    drawCircle(body, radius = s * 0.26f, center = Offset(c.x + s * 0.58f, c.y - s * 0.75f), alpha = alpha)
-    drawOval(body, topLeft = Offset(c.x - s, c.y - s * 0.88f), size = Size(s * 2, s * 1.76f), alpha = alpha)
-    drawFace(Offset(c.x, c.y + s * 0.05f), s * 0.7f, awake, line, alpha)
+fun DrawScope.drawPip(c: Offset, s: Float, body: Color, innerEar: Color, line: Color, awake: Boolean) {
+    for (side in listOf(-1f, 1f)) {
+        drawCircle(body, radius = s * 0.26f, center = Offset(c.x + side * s * 0.58f, c.y - s * 0.75f))
+        drawCircle(innerEar, radius = s * 0.13f, center = Offset(c.x + side * s * 0.6f, c.y - s * 0.78f))
+    }
+    drawOval(body, topLeft = Offset(c.x - s, c.y - s * 0.88f), size = Size(s * 2, s * 1.76f))
+    if (awake) {
+        for (side in listOf(-1f, 1f)) {
+            drawOval(hex(0xF4A9A0), topLeft = Offset(c.x + side * s * 0.5f - s * 0.11f, c.y + s * 0.085f), size = Size(s * 0.22f, s * 0.15f))
+        }
+    }
+    drawFace(Offset(c.x, c.y + s * 0.05f), s * 0.7f, awake, line)
+}
+
+/** Pip's spotty blanket, tucked up to the chin. */
+private fun DrawScope.drawBlanket(c: Offset, s: Float, fill: Color, trim: Color, alpha: Float) {
+    fun x(v: Float) = c.x + v * s
+    fun y(v: Float) = c.y + v * s
+    val cover = Path().apply {
+        moveTo(x(-1.3f), y(0.62f))
+        quadraticTo(x(0f), y(0.3f), x(1.3f), y(0.62f))
+        cubicTo(x(1.42f), y(1f), x(1.46f), y(1.2f), x(1.36f), y(1.36f))
+        quadraticTo(x(0f), y(1.56f), x(-1.36f), y(1.36f))
+        cubicTo(x(-1.46f), y(1.2f), x(-1.42f), y(1f), x(-1.3f), y(0.62f))
+        close()
+    }
+    drawPath(cover, fill, alpha = alpha)
+    val hem = Path().apply { moveTo(x(-1.26f), y(0.66f)); quadraticTo(x(0f), y(0.34f), x(1.26f), y(0.66f)) }
+    drawPath(hem, trim, alpha = alpha, style = Stroke(width = s * 0.2f, cap = StrokeCap.Round))
+    for ((sx, sy) in listOf(-0.8f to 1.02f, 0f to 0.92f, 0.8f to 1.02f, -0.4f to 1.24f, 0.4f to 1.24f)) {
+        drawCircle(trim, radius = s * 0.055f, center = Offset(x(sx), y(sy)), alpha = alpha)
+    }
 }
 
 private fun DrawScope.drawBuddy(input: SceneInput, measurer: TextMeasurer) {
@@ -379,7 +440,17 @@ private fun DrawScope.drawBuddy(input: SceneInput, measurer: TextMeasurer) {
     val c = Offset(w / 2, h * 0.54f)
     val s = u * 0.24f
     if (warmth > 0) {
-        drawCircle(hex(0xFFC94A), radius = u * (0.04f + 0.06f * warmth), center = Offset(w / 2, h * 0.17f), alpha = max(day, warmth * 0.4f * a))
+        // A sun peeks in above Pip during the warm-up and shines at wake.
+        val headroom = c.y - s * 1.01f
+        val sunC = Offset(w / 2, headroom * 0.58f)
+        val sunR = min(u * 0.085f, headroom * 0.2f) * (0.5f + 0.5f * warmth)
+        drawCircle(hex(0xFFC94A), radius = sunR, center = sunC, alpha = max(day, warmth * 0.4f * a))
+        if (day > 0) {
+            for (i in 0 until 8) {
+                val ang = i * PI / 4
+                drawLine(hex(0xFFC94A), polar(sunC, ang, sunR * 1.3f), polar(sunC, ang, sunR * 1.6f), strokeWidth = sunR * 0.14f, cap = StrokeCap.Round, alpha = day)
+            }
+        }
     }
     if (day < 1) {
         val na = (1 - day) * a
@@ -393,16 +464,12 @@ private fun DrawScope.drawBuddy(input: SceneInput, measurer: TextMeasurer) {
     }
     // Pre-dimmed colours rather than alpha, so the ears don't show through the body.
     val bodyRgb = SkyPalette.mix(0x1F3A33, 0x8FDCC0, day.toDouble())
-    drawPip(c, s, rgbColor(SkyPalette.mix(0x000000, bodyRgb, a.toDouble())), rgbColor(SkyPalette.mix(0x000000, 0x2A1E5C, a.toDouble())), awake = day > 0.5f)
-    if (day < 1) {
-        val blanket = Path().apply {
-            moveTo(c.x - s * 1.25f, c.y + s * 0.55f)
-            quadraticTo(c.x, c.y + s * 1.1f, c.x + s * 1.25f, c.y + s * 0.55f)
-        }
-        drawPath(blanket, hex(0x3A2D78), alpha = (1 - day) * a, style = Stroke(width = s * 0.35f, cap = StrokeCap.Round))
-    }
+    fun dimmed(rgb: Int) = rgbColor(SkyPalette.mix(0x000000, rgb, a.toDouble()))
+    drawPip(c, s, dimmed(bodyRgb), dimmed(SkyPalette.mix(0x2B4A42, 0x6CC4A6, day.toDouble())), dimmed(0x2A1E5C), awake = day > 0.5f)
+    if (day < 1) drawBlanket(c, s, dimmed(0x211850), dimmed(0x3A2D78), alpha = 1 - day)
     if (day > 0) {
-        val star = starPath(Offset(w / 2, h * 0.82f), u * 0.08f)
+        // Clear of Pip on a tablet held sideways too.
+        val star = starPath(Offset(w / 2, max(h * 0.82f, c.y + s * 0.88f + u * 0.1f)), u * 0.08f)
         drawPath(star, hex(0xFFC94A), alpha = day)
         drawPath(star, hex(0x2A1E5C), alpha = day, style = Stroke(width = 3.dp.toPx(), join = StrokeJoin.Round))
     }
@@ -418,8 +485,9 @@ private fun minutesOfDay(millis: Long): Int {
 }
 
 /**
- * Draws a clock face centred in the canvas: numbers, an orange "almost" band from [bandFrom] to
- * [bandTo] (minutes of the day), a sun sticker at [sunAt], and hands at [handsAt].
+ * Draws a clock face: minute dots, numbers, an "almost" band on the rim from [bandFrom] to the sun
+ * sticker at [sunAt] (minutes of the day), and hands at [handsAt]. The hands stop short of the
+ * numbers so none is covered.
  */
 fun DrawScope.drawClockFace(
     measurer: TextMeasurer,
@@ -427,8 +495,8 @@ fun DrawScope.drawClockFace(
     r: Float,
     ink: Color,
     sunFill: Color,
+    band: Color,
     bandFrom: Int,
-    bandTo: Int,
     sunAt: Int,
     handsAt: Int,
     alpha: Float = 1f,
@@ -436,17 +504,19 @@ fun DrawScope.drawClockFace(
 ) {
     val u = r / 0.38f
     if (faceFill != null) drawCircle(faceFill, radius = r, center = c, alpha = alpha)
-    drawCircle(ink, radius = r, center = c, alpha = 0.5f * alpha, style = Stroke(width = max(2f, u * 0.01f)))
+    drawCircle(ink, radius = r, center = c, alpha = 0.4f * alpha, style = Stroke(width = max(2f, u * 0.01f)))
+    for (i in 0 until 60) {
+        if (i % 5 != 0) drawCircle(ink, radius = max(0.6.dp.toPx(), u * 0.0035f), center = polar(c, i / 60.0 * 2 * PI, r * 0.91f), alpha = alpha)
+    }
     val a0 = ClockMath.clock12Angle(bandFrom).toFloat()
-    var a1 = ClockMath.clock12Angle(bandTo).toFloat()
+    var a1 = ClockMath.clock12Angle(sunAt).toFloat()
     if (a1 < a0) a1 += 360f
-    val br = r * 0.9f
-    drawArc(hex(0xF3A04A), startAngle = a0 - 90f, sweepAngle = max(1f, a1 - a0), useCenter = false,
-        topLeft = Offset(c.x - br, c.y - br), size = Size(2 * br, 2 * br), alpha = 0.75f * alpha,
-        style = Stroke(width = u * 0.03f, cap = StrokeCap.Round))
+    drawArc(band, startAngle = a0 - 90f, sweepAngle = max(1f, a1 - a0), useCenter = false,
+        topLeft = Offset(c.x - r, c.y - r), size = Size(2 * r, 2 * r), alpha = alpha,
+        style = Stroke(width = u * 0.026f, cap = StrokeCap.Round))
     val numberStyle = TextStyle(color = ink.copy(alpha = alpha), fontSize = (u * 0.068f).toSp(), fontWeight = FontWeight.SemiBold)
     for (i in 1..12) {
-        val p = polar(c, i * PI / 6, r * 0.74f)
+        val p = polar(c, i * PI / 6, r * 0.77f)
         val layout = measurer.measure(i.toString(), numberStyle)
         drawText(layout, topLeft = Offset(p.x - layout.size.width / 2f, p.y - layout.size.height / 2f))
     }
@@ -455,8 +525,8 @@ fun DrawScope.drawClockFace(
     drawCircle(ink, radius = u * 0.05f, center = sp, alpha = alpha, style = Stroke(width = 2.dp.toPx()))
     val hourA = ClockMath.clock12Angle(handsAt) * PI / 180
     val minA = (handsAt % 60) / 60.0 * 2 * PI
-    drawLine(ink, c, polar(c, hourA, r * 0.5f), strokeWidth = u * 0.03f, cap = StrokeCap.Round, alpha = alpha)
-    drawLine(ink, c, polar(c, minA, r * 0.78f), strokeWidth = u * 0.014f, cap = StrokeCap.Round, alpha = alpha)
+    drawLine(ink, c, polar(c, hourA, r * 0.4f), strokeWidth = u * 0.03f, cap = StrokeCap.Round, alpha = alpha)
+    drawLine(ink, c, polar(c, minA, r * 0.62f), strokeWidth = u * 0.014f, cap = StrokeCap.Round, alpha = alpha)
     drawCircle(ink, radius = u * 0.022f, center = c, alpha = alpha)
 }
 
@@ -466,8 +536,8 @@ private fun DrawScope.drawClockScene(input: SceneInput, measurer: TextMeasurer) 
     if (day > 0) fillAll(hex(0xFFF6DA), day)
     val c = Offset(size.width / 2, size.height / 2)
     val from = minutesOfDay(input.warmupStart); val to = minutesOfDay(input.wake); val now = minutesOfDay(input.now)
-    if (day < 1) drawClockFace(measurer, c, u * 0.38f, input.ink, input.ink, from, to, to, now, alpha = (1 - day) * a)
-    if (day > 0) drawClockFace(measurer, c, u * 0.38f, hex(0x1F3B5A), hex(0xFFB21E), from, to, to, now, alpha = day)
+    if (day < 1) drawClockFace(measurer, c, u * 0.38f, input.ink, input.ink, input.ink, from, to, now, alpha = (1 - day) * a)
+    if (day > 0) drawClockFace(measurer, c, u * 0.38f, hex(0x1F3B5A), hex(0xFFB21E), hex(0xF3A04A), from, to, now, alpha = day)
 }
 
 // endregion

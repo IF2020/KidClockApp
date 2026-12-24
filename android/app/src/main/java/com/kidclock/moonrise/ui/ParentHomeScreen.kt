@@ -2,6 +2,21 @@
 
 package com.kidclock.moonrise.ui
 
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.Canvas
 import android.text.format.DateFormat
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -26,7 +41,6 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -62,19 +76,13 @@ import com.kidclock.moonrise.core.DesignStyle
 import com.kidclock.moonrise.core.NightColor
 import com.kidclock.moonrise.core.NightStage
 import com.kidclock.moonrise.core.NightState
-import com.kidclock.moonrise.core.WakeCalculator
 import com.kidclock.moonrise.core.WakeSound
 import com.kidclock.moonrise.platform.AppSettings
 import com.kidclock.moonrise.platform.ChimePlayer
 import com.kidclock.moonrise.platform.SessionController
 import com.kidclock.moonrise.platform.SoundPlayer
 import kotlinx.coroutines.delay
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
 import kotlin.math.roundToInt
-
-private val Gold = Color(0xFFFFB800)
 
 /**
  * The parent control screen: schedules, nap timer, display options, lock settings and the
@@ -97,6 +105,7 @@ fun ParentHomeScreen(settings: AppSettings, session: SessionController, requestR
         },
     )
     LaunchedEffect(scene) {
+        if (scene == ScreenshotScene.RECEIPT) session.receipt = BatteryReceipt(36_900_000L, 2, true)
         if (scene == ScreenshotScene.SOUNDS) {
             val choice = SoundChoice.fromId(settings.sleepSoundId) ?: SoundCatalog.defaultChoice
             SoundPlayer.play(choice, settings.sleepTimerMinutes, settings.sleepVolume)
@@ -114,7 +123,7 @@ fun ParentHomeScreen(settings: AppSettings, session: SessionController, requestR
             .fillMaxWidth()
             .windowInsetsPadding(WindowInsets.safeDrawing),
         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp),
+        verticalArrangement = Arrangement.spacedBy(24.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         item {
@@ -139,53 +148,31 @@ fun ParentHomeScreen(settings: AppSettings, session: SessionController, requestR
         }
 
         item {
-            if (settings.designStyle == DesignStyle.CLASSIC) {
-                Section("Tonight", footer = "The demo shows Moon → Stars → Sunshine so you can explain the rule: stay in bed while the moon is sleeping; when the sun wakes up, you can get up.") {
-                    Button(
-                        onClick = startNight,
-                        modifier = Modifier.fillMaxWidth(),
-                        contentPadding = PaddingValues(16.dp),
-                    ) {
-                        Column(Modifier.fillMaxWidth()) {
-                            Text("Start Sleep Mode", style = MaterialTheme.typography.titleMedium)
-                            Text(nextWakeText(settings, is24), style = MaterialTheme.typography.bodyMedium)
-                        }
-                    }
-                    OutlinedButton(onClick = { session.startDemo() }, modifier = Modifier.fillMaxWidth()) {
-                        Text("10-Second Bedtime Demo")
-                    }
-                }
-            } else {
-                Column(Modifier.widthIn(max = 640.dp).fillMaxWidth()) {
-                    Text(
-                        "TONIGHT",
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(start = 4.dp, bottom = 6.dp),
-                    )
-                    TonightCard(settings.designStyle, settings, is24, onStart = startNight, onDemo = { session.startDemo() })
+            Column(Modifier.widthIn(max = 640.dp).fillMaxWidth()) {
+                SectionTitle("Tonight")
+                TonightCard(settings.designStyle, settings, is24, onStart = startNight, onDemo = { session.startDemo() })
+                if (settings.designStyle == DesignStyle.CLASSIC) {
+                    SectionFooter("The demo shows Moon → Stars → Sunshine so you can explain the rule: stay in bed while the moon is sleeping; when the sun wakes up, you can get up.")
                 }
             }
         }
 
         item {
             Section("Look", footer = settings.designStyle.blurb) {
-                for (style in DesignStyle.entries) {
-                    RadioRow(style.label, settings.designStyle == style) { settings.designStyle = style }
-                }
+                LookPicker(settings.designStyle) { settings.designStyle = it }
             }
         }
 
         item {
             Section("Wake times") {
-                ValueRow("Weekdays", timeText(settings.weekdayWakeMinutes, is24)) { editingWeekend = false }
+                ValueRow("Weekdays", clockLabel(settings.weekdayWakeMinutes, is24)) { editingWeekend = false }
                 HorizontalDivider()
-                ValueRow("Weekends", timeText(settings.weekendWakeMinutes, is24)) { editingWeekend = true }
+                ValueRow("Weekends", clockLabel(settings.weekendWakeMinutes, is24)) { editingWeekend = true }
             }
         }
 
         item {
-            Section("Afternoon nap") {
+            Section("Afternoon nap", footer = "Tap a length to start the nap now. The sun comes up when it's over.") {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
                     for (minutes in listOf(45, 60, 90, 120)) {
                         OutlinedButton(
@@ -193,9 +180,9 @@ fun ParentHomeScreen(settings: AppSettings, session: SessionController, requestR
                                 session.startNap(minutes)
                                 SoundPlayer.startForSleepMode(settings)
                             },
-                            modifier = Modifier.weight(1f),
+                            modifier = Modifier.weight(1f).heightIn(min = 48.dp).semantics { contentDescription = "Start a $minutes minute nap" },
                             contentPadding = PaddingValues(4.dp),
-                        ) { Text(if (minutes % 60 == 0) "${minutes / 60}h" else "${minutes}m") }
+                        ) { Text(napLabel(minutes), maxLines = 1) }
                     }
                 }
             }
@@ -210,16 +197,26 @@ fun ParentHomeScreen(settings: AppSettings, session: SessionController, requestR
                 if (settings.starsEnabled) {
                     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
                         Text("Stars: ${settings.starCount}", Modifier.weight(1f))
-                        OutlinedButton(onClick = { if (settings.starCount > 5) settings.starCount -= 1 }) { Text("−") }
-                        Spacer(Modifier.size(8.dp))
-                        OutlinedButton(onClick = { if (settings.starCount < 12) settings.starCount += 1 }) { Text("+") }
+                        Nudge("−", "Fewer stars") { if (settings.starCount > 5) settings.starCount -= 1 }
+                        Spacer(Modifier.size(12.dp))
+                        Nudge("+", "More stars") { if (settings.starCount < 12) settings.starCount += 1 }
                     }
                 }
                 Text("Night colour")
-                for (c in NightColor.entries) {
-                    RadioRow(c.label, settings.nightColor == c) { settings.nightColor = c }
+                SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+                    NightColor.entries.forEachIndexed { i, c ->
+                        SegmentedButton(
+                            selected = settings.nightColor == c,
+                            onClick = { settings.nightColor = c },
+                            shape = SegmentedButtonDefaults.itemShape(i, NightColor.entries.size),
+                            colors = SegmentedButtonDefaults.colors(inactiveContainerColor = Color.Transparent),
+                        ) { Text(c.label) }
+                    }
                 }
-                Text("Moon brightness: ${(settings.strokeOpacity * 100).roundToInt()}%")
+                Row(Modifier.fillMaxWidth()) {
+                    Text("Moon brightness", Modifier.weight(1f))
+                    Text("${(settings.strokeOpacity * 100).roundToInt()}%", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
                 Slider(value = settings.strokeOpacity, onValueChange = { settings.strokeOpacity = it }, valueRange = 0.01f..1f)
                 val previewNow = System.currentTimeMillis()
                 StyledSky(
@@ -245,8 +242,10 @@ fun ParentHomeScreen(settings: AppSettings, session: SessionController, requestR
 
         item {
             Section("Wake sound") {
-                for (s in WakeSound.entries) {
-                    RadioRow(s.label, settings.wakeSound == s) { settings.wakeSound = s }
+                Column {
+                    for (s in WakeSound.entries) {
+                        RadioRow(s.label, settings.wakeSound == s) { settings.wakeSound = s }
+                    }
                 }
                 if (settings.wakeSound != WakeSound.SILENT) {
                     TextButton(onClick = { ChimePlayer.play(settings.wakeSound) }) { Text("Preview sound") }
@@ -309,44 +308,73 @@ fun ParentHomeScreen(settings: AppSettings, session: SessionController, requestR
 @Composable
 internal fun Section(title: String, footer: String? = null, content: @Composable () -> Unit) {
     Column(Modifier.widthIn(max = 640.dp).fillMaxWidth()) {
-        Text(
-            title.uppercase(),
-            style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(start = 4.dp, bottom = 6.dp),
-        )
+        SectionTitle(title)
         Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)) {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) { content() }
         }
         if (footer != null) {
-            Text(
-                footer,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(start = 4.dp, top = 6.dp, end = 4.dp),
-            )
+            SectionFooter(footer)
         }
     }
 }
 
 @Composable
-internal fun SwitchRow(label: String, checked: Boolean, onChange: (Boolean) -> Unit) {
-    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-        Text(label, Modifier.weight(1f).padding(end = 12.dp))
-        Switch(checked = checked, onCheckedChange = onChange)
-    }
+private fun SectionTitle(title: String) {
+    Text(
+        title,
+        style = MaterialTheme.typography.titleSmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.padding(start = 4.dp, bottom = 8.dp).semantics { heading() },
+    )
 }
 
 @Composable
-internal fun RadioRow(label: String, selected: Boolean, onClick: () -> Unit) {
+private fun SectionFooter(text: String) {
+    Text(
+        text,
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.padding(start = 4.dp, top = 8.dp, end = 4.dp),
+    )
+}
+
+private fun napLabel(minutes: Int) = when (minutes) {
+    60 -> "1 hr"
+    90 -> "1½ hr"
+    120 -> "2 hr"
+    else -> "$minutes min"
+}
+
+@Composable
+internal fun SwitchRow(label: String, checked: Boolean, onChange: (Boolean) -> Unit) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
             .fillMaxWidth()
+            .heightIn(min = 48.dp)
+            .toggleable(value = checked, onValueChange = onChange, role = Role.Switch),
+    ) {
+        Text(label, Modifier.weight(1f).padding(end = 12.dp))
+        Switch(checked = checked, onCheckedChange = null)
+    }
+}
+
+@Composable
+internal fun RadioRow(label: String, selected: Boolean, detail: String? = null, onClick: () -> Unit) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 48.dp)
             .selectable(selected = selected, onClick = onClick, role = Role.RadioButton),
     ) {
         RadioButton(selected = selected, onClick = null)
-        Text(label, Modifier.padding(start = 12.dp))
+        Column(Modifier.padding(start = 12.dp)) {
+            Text(label)
+            if (detail != null) {
+                Text(detail, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
     }
 }
 
@@ -356,10 +384,10 @@ internal fun ValueRow(label: String, value: String, onClick: () -> Unit) {
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
             .fillMaxWidth()
-            .clickable(onClick = onClick)
-            .padding(vertical = 8.dp),
+            .heightIn(min = 48.dp)
+            .clickable(onClick = onClick),
     ) {
-        Text(label, Modifier.weight(1f))
+        Text(label, Modifier.weight(1f).padding(end = 12.dp))
         Text(value, color = MaterialTheme.colorScheme.primary)
     }
 }
@@ -384,7 +412,7 @@ private fun ReceiptBanner(receipt: BatteryReceipt) {
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
     ) {
         Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(if (receipt.wasUnpluggedOnly) "🔋" else "⚡", color = Gold)
+            PowerIcon(battery = receipt.wasUnpluggedOnly)
             Column(Modifier.padding(start = 12.dp)) {
                 Text("Good morning", fontWeight = FontWeight.SemiBold)
                 Text(receipt.text, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -393,15 +421,22 @@ private fun ReceiptBanner(receipt: BatteryReceipt) {
     }
 }
 
-private fun timeText(minutes: Int, is24: Boolean): String {
-    val h = minutes / 60
-    val m = minutes % 60
-    return if (is24) String.format(Locale.getDefault(), "%02d:%02d", h, m)
-    else String.format(Locale.getDefault(), "%d:%02d %s", if (h % 12 == 0) 12 else h % 12, m, if (h < 12) "AM" else "PM")
-}
-
-private fun nextWakeText(settings: AppSettings, is24: Boolean): String {
-    val wake = WakeCalculator.nextWake(System.currentTimeMillis(), settings.weekdayWakeMinutes, settings.weekendWakeMinutes)
-    val pattern = if (is24) "EEEE HH:mm" else "EEEE h:mm a"
-    return "Sun rises " + SimpleDateFormat(pattern, Locale.getDefault()).format(Date(wake))
+/** A battery (ran unplugged) or a bolt (was charging) for the morning receipt. */
+@Composable
+private fun PowerIcon(battery: Boolean) {
+    val color = MaterialTheme.colorScheme.primary
+    Canvas(Modifier.size(28.dp)) {
+        val w = size.width
+        if (battery) {
+            drawRoundRect(color, Offset(w * 0.04f, w * 0.27f), Size(w * 0.82f, w * 0.46f), CornerRadius(w * 0.13f), style = Stroke(w * 0.07f))
+            drawRoundRect(color, Offset(w * 0.13f, w * 0.36f), Size(w * 0.64f, w * 0.28f), CornerRadius(w * 0.05f))
+            drawLine(color, Offset(w * 0.95f, w * 0.43f), Offset(w * 0.95f, w * 0.57f), w * 0.07f, StrokeCap.Round)
+        } else {
+            val bolt = Path().apply {
+                moveTo(w * 0.58f, w * 0.06f); lineTo(w * 0.2f, w * 0.56f); lineTo(w * 0.46f, w * 0.56f)
+                lineTo(w * 0.42f, w * 0.94f); lineTo(w * 0.8f, w * 0.42f); lineTo(w * 0.54f, w * 0.42f); close()
+            }
+            drawPath(bolt, color)
+        }
+    }
 }

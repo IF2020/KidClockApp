@@ -12,159 +12,188 @@ struct ParentHomeView: View {
 
     private let napOptions = [45, 60, 90, 120]
 
+    private var style: DesignStyle { settings.designStyle }
+
     var body: some View {
         NavigationStack {
-          ScrollViewReader { proxy in
-            Form {
-                if let receipt = session.receipt {
-                    Section {
-                        ReceiptBanner(receipt: receipt)
+            ScrollViewReader { proxy in
+                Form {
+                    Group {
+                        receiptSection
+                        tonightSection
+                        lookSection
+                        wakeTimesSection
+                        napSection
+                        SleepSoundsSection()
+                        displaySection
+                        wakeSoundSection
+                        lockSection
+                        privacySection
                     }
-                    .task(id: session.shouldRequestReview) {
-                        guard session.shouldRequestReview else { return }
-                        session.shouldRequestReview = false
-                        try? await Task.sleep(nanoseconds: 1_200_000_000)
-                        requestReview()
-                    }
+                    .listRowBackground(style.card)
                 }
-
-                if settings.designStyle == .classic {
-                    Section {
-                        Button {
-                            startNight()
-                        } label: {
-                            VStack(alignment: .leading, spacing: 4) {
-                                Label("Start Sleep Mode", systemImage: "moon.zzz")
-                                    .font(.headline)
-                                Text(nextWakeText)
-                                    .font(.subheadline)
-                                    .foregroundStyle(.secondary)
-                            }
-                            .padding(.vertical, 6)
-                        }
-                        Button {
-                            session.startDemo()
-                        } label: {
-                            Label("10-Second Bedtime Demo", systemImage: "play.circle")
-                        }
-                    } header: {
-                        Text("Tonight")
-                    } footer: {
-                        Text("The demo shows Moon → Stars → Sunshine so you can explain the rule: stay in bed while the moon is sleeping; when the sun wakes up, you can get up.")
-                    }
-                } else {
-                    Section {
-                        TonightCard(style: settings.designStyle, start: startNight, demo: { session.startDemo() })
-                    } header: {
-                        Text("Tonight")
-                    }
+                .navigationTitle("MoonRise")
+                .lookBackground(style)
+                .sheet(isPresented: $showGuidedAccessTip) {
+                    GuidedAccessTipView()
                 }
+                .onAppear { pinDraft = settings.pin }
+                .task { await showScreenshotScene(proxy) }
+            }
+        }
+    }
 
-                Section {
-                    Picker("Look", selection: $settings.designStyle) {
-                        ForEach(DesignStyle.allCases) { Text($0.label).tag($0) }
-                    }
-                    .id("look")
-                } header: {
-                    Text("Look")
-                } footer: {
-                    Text(settings.designStyle.blurb)
-                }
+    // MARK: Sections
 
-                Section("Wake times") {
-                    DatePicker("Weekdays", selection: timeBinding(\.weekdayWakeMinutes), displayedComponents: .hourAndMinute)
-                    DatePicker("Weekends", selection: timeBinding(\.weekendWakeMinutes), displayedComponents: .hourAndMinute)
-                }
+    @ViewBuilder private var receiptSection: some View {
+        if let receipt = session.receipt {
+            Section {
+                ReceiptBanner(receipt: receipt, style: style)
+            }
+            .task(id: session.shouldRequestReview) {
+                guard session.shouldRequestReview else { return }
+                session.shouldRequestReview = false
+                try? await Task.sleep(nanoseconds: 1_200_000_000)
+                requestReview()
+            }
+        }
+    }
 
-                Section("Afternoon nap") {
-                    HStack {
-                        ForEach(napOptions, id: \.self) { minutes in
-                            Button(napLabel(minutes)) {
-                                session.startNap(minutes: minutes)
-                                SoundPlayer.shared.startForSleepMode(settings: settings)
-                            }
-                            .buttonStyle(.bordered)
-                            .frame(maxWidth: .infinity)
-                        }
-                    }
-                    .id("nap")
-                }
+    private var tonightSection: some View {
+        Section {
+            TonightCard(style: style, start: startNight, demo: { session.startDemo() })
+        } header: {
+            LookText("Tonight", style)
+        } footer: {
+            if style == .classic {
+                LookText("The demo shows Moon → Stars → Sunshine so you can explain the rule: stay in bed while the moon is sleeping; when the sun wakes up, you can get up.", style)
+            }
+        }
+    }
 
-                SleepSoundsSection()
+    private var lookSection: some View {
+        Section {
+            LookPicker(selection: $settings.designStyle)
+                .id("look")
+        } header: {
+            LookText("Look", style)
+        } footer: {
+            LookText(style.blurb, style)
+        }
+    }
 
-                Section("Display") {
-                    Toggle("Show small clock digits (big kids)", isOn: $settings.showDigits)
-                        .id("display")
-                    Toggle("Countdown stars", isOn: $settings.starsEnabled)
-                    if settings.starsEnabled {
-                        Stepper("Stars: \(settings.starCount)", value: $settings.starCount, in: 5...12)
-                    }
-                    Picker("Night colour", selection: $settings.nightColor) {
-                        ForEach(NightColor.allCases) { Text($0.label).tag($0) }
-                    }
-                    VStack(alignment: .leading) {
-                        Text("Moon brightness: \(Int(settings.strokeOpacity * 100))%")
-                        Slider(value: $settings.strokeOpacity, in: 0.01...1)
-                    }
-                    StyledSkyView(style: settings.designStyle, input: previewInput)
-                        .frame(height: 180)
-                        .clipShape(RoundedRectangle(cornerRadius: 12))
-                        .listRowInsets(EdgeInsets())
-                }
+    private var wakeTimesSection: some View {
+        Section {
+            DatePicker("Weekdays", selection: timeBinding(\.weekdayWakeMinutes), displayedComponents: .hourAndMinute)
+            DatePicker("Weekends", selection: timeBinding(\.weekendWakeMinutes), displayedComponents: .hourAndMinute)
+        } header: {
+            LookText("Wake times", style)
+        }
+    }
 
-                Section("Wake sound") {
-                    Picker("Sound", selection: $settings.wakeSound) {
-                        ForEach(WakeSound.allCases) { Text($0.label).tag($0) }
-                    }
-                    if settings.wakeSound != .silent {
-                        Button("Preview sound") { ChimePlayer.shared.play(settings.wakeSound) }
-                    }
-                }
-
-                Section {
-                    Toggle("Also ask for a parent PIN", isOn: $settings.pinEnabled)
-                    if settings.pinEnabled {
-                        SecureField("4-digit PIN", text: $pinDraft)
-                            .keyboardType(.numberPad)
-                            .onChange(of: pinDraft) { value in
-                                let digits = String(value.filter(\.isNumber).prefix(4))
-                                if digits != value { pinDraft = digits }
-                                if digits.count == 4 { settings.pin = digits }
-                            }
-                        if settings.pin.count != 4 {
-                            Text("Enter 4 digits to turn the PIN on.")
-                                .font(.footnote)
-                                .foregroundStyle(.secondary)
-                        }
-                    }
+    private var napSection: some View {
+        Section {
+            HStack(spacing: 8) {
+                ForEach(napOptions, id: \.self) { minutes in
                     Button {
-                        showGuidedAccessTip = true
+                        session.startNap(minutes: minutes)
+                        SoundPlayer.shared.startForSleepMode(settings: settings)
                     } label: {
-                        Label("Stop kids leaving the app (Guided Access)", systemImage: "hand.raised")
+                        Text(napLabel(minutes))
+                            .fontWeight(.medium)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.8)
+                            .frame(maxWidth: .infinity, minHeight: 32)
                     }
-                } header: {
-                    Text("Child-proof lock")
-                } footer: {
-                    Text("In Sleep Mode every tap is ignored. To exit, hold the small padlock in the bottom corner for 3 seconds.")
+                    .buttonStyle(.bordered)
+                    .accessibilityLabel("Start a \(minutes) minute nap")
                 }
+            }
+            .id("nap")
+        } header: {
+            LookText("Afternoon nap", style)
+        } footer: {
+            LookText("Tap a length to start the nap now. The sun comes up when it's over.", style)
+        }
+    }
 
-                Section {
-                    Text("100% offline. No internet, location, accounts or analytics. Settings stay on this device.")
+    private var displaySection: some View {
+        Section {
+            Toggle("Show small clock digits (big kids)", isOn: $settings.showDigits)
+                .id("display")
+            Toggle("Countdown stars", isOn: $settings.starsEnabled)
+            if settings.starsEnabled {
+                Stepper("Stars: \(settings.starCount)", value: $settings.starCount, in: 5...12)
+            }
+            Picker("Night colour", selection: $settings.nightColor) {
+                ForEach(NightColor.allCases) { Text($0.label).tag($0) }
+            }
+            VStack(alignment: .leading) {
+                HStack {
+                    Text("Moon brightness")
+                    Spacer()
+                    Text("\(Int((settings.strokeOpacity * 100).rounded()))%")
+                        .monospacedDigit()
+                        .foregroundStyle(.secondary)
+                }
+                Slider(value: $settings.strokeOpacity, in: 0.01...1) { Text("Moon brightness") }
+            }
+            StyledSkyView(style: style, input: previewInput)
+                .frame(height: 180)
+                .frame(maxWidth: .infinity)
+                .clipShape(RoundedRectangle(cornerRadius: 12))
+                .padding(.vertical, 6)
+        } header: {
+            LookText("Display", style)
+        }
+    }
+
+    private var wakeSoundSection: some View {
+        Section {
+            Picker("Sound", selection: $settings.wakeSound) {
+                ForEach(WakeSound.allCases) { Text($0.label).tag($0) }
+            }
+            if settings.wakeSound != .silent {
+                Button("Preview sound") { ChimePlayer.shared.play(settings.wakeSound) }
+            }
+        } header: {
+            LookText("Wake sound", style)
+        }
+    }
+
+    private var lockSection: some View {
+        Section {
+            Toggle("Also ask for a parent PIN", isOn: $settings.pinEnabled)
+            if settings.pinEnabled {
+                SecureField("4-digit PIN", text: $pinDraft)
+                    .keyboardType(.numberPad)
+                    .onChange(of: pinDraft) { value in
+                        let digits = String(value.filter(\.isNumber).prefix(4))
+                        if digits != value { pinDraft = digits }
+                        if digits.count == 4 { settings.pin = digits }
+                    }
+                if settings.pin.count != 4 {
+                    Text("Enter 4 digits to turn the PIN on.")
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                 }
             }
-            .navigationTitle("MoonRise")
-            .scrollContentBackground(settings.designStyle.background == nil ? .automatic : .hidden)
-            .background(settings.designStyle.background ?? Color.clear)
-            .tint(settings.designStyle.accent)
-            .font(.system(.body, design: settings.designStyle.fontDesign))
-            .sheet(isPresented: $showGuidedAccessTip) {
-                GuidedAccessTipView()
+            Button {
+                showGuidedAccessTip = true
+            } label: {
+                Label("Stop kids leaving the app (Guided Access)", systemImage: "hand.raised")
             }
-            .onAppear { pinDraft = settings.pin }
-            .task { await showScreenshotScene(proxy) }
-          }
+        } header: {
+            LookText("Child-proof lock", style)
+        } footer: {
+            LookText("In Sleep Mode every tap is ignored. To exit, hold the small padlock in the bottom corner for 3 seconds.", style)
+        }
+    }
+
+    private var privacySection: some View {
+        Section {
+        } footer: {
+            LookText("100% offline. No internet, location, accounts or analytics. Settings stay on this device.", style)
         }
     }
 
@@ -178,6 +207,8 @@ struct ParentHomeView: View {
             let choice = SoundChoice(id: settings.sleepSoundID) ?? SoundCatalog.defaultChoice
             SoundPlayer.shared.play(choice, timerMinutes: settings.sleepTimerMinutes, volume: settings.sleepVolume)
             proxy.scrollTo("nap", anchor: .top)
+        case .receipt:
+            session.receipt = BatteryReceipt(elapsed: 10.25 * 3600, batteryDelta: 2, wasUnpluggedOnly: true)
         case .display:
             proxy.scrollTo("display", anchor: .top)
         default:
@@ -200,16 +231,13 @@ struct ParentHomeView: View {
                           starCount: settings.starCount, burnIn: .zero)
     }
 
-    private var nextWakeText: String {
-        let wake = WakeCalculator.nextWake(after: Date(),
-                                           weekdayMinutes: settings.weekdayWakeMinutes,
-                                           weekendMinutes: settings.weekendWakeMinutes)
-        let time = wake.formatted(.dateTime.weekday(.wide).hour().minute())
-        return "Sun rises \(time)"
-    }
-
     private func napLabel(_ minutes: Int) -> String {
-        minutes % 60 == 0 ? "\(minutes / 60)h" : "\(minutes)m"
+        switch minutes {
+        case 60: return "1 hr"
+        case 90: return "1½ hr"
+        case 120: return "2 hr"
+        default: return "\(minutes) min"
+        }
     }
 
     private func timeBinding(_ keyPath: ReferenceWritableKeyPath<AppSettings, Int>) -> Binding<Date> {
@@ -223,17 +251,46 @@ struct ParentHomeView: View {
     }
 }
 
+/// Section headings and footers in the look's own tint, readable on every page colour.
+struct LookText: View {
+    private let text: String
+    private let style: DesignStyle
+
+    init(_ text: String, _ style: DesignStyle) {
+        self.text = text
+        self.style = style
+    }
+
+    var body: some View {
+        Text(text).foregroundStyle(style.secondaryInk)
+    }
+}
+
+extension View {
+    /// The look's page colour, accent and typeface, shared by the parent screen and its sub-pages.
+    func lookBackground(_ style: DesignStyle) -> some View {
+        self
+            .scrollContentBackground(style.background == nil ? .automatic : .hidden)
+            .background(style.background ?? Color.clear)
+            .tint(style.accent)
+            .font(.system(.body, design: style.fontDesign))
+    }
+}
+
 /// "Sleep Cycle: 10h 15m • Battery used: 2% (Eco-OLED)"
 private struct ReceiptBanner: View {
     let receipt: BatteryReceipt
+    let style: DesignStyle
 
     var body: some View {
         HStack(spacing: 12) {
             Image(systemName: receipt.wasUnpluggedOnly ? "battery.100" : "bolt.fill")
-                .foregroundStyle(Color(red: 1, green: 0.72, blue: 0))
+                .font(.title3)
+                .foregroundStyle(style.accent)
+                .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
                 Text("Good morning")
-                    .font(.subheadline.weight(.semibold))
+                    .font(.headline)
                 Text(receipt.text)
                     .font(.footnote)
                     .foregroundStyle(.secondary)

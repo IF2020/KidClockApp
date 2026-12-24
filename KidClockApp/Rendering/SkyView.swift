@@ -35,7 +35,8 @@ struct SkyView: View {
     let starCount: Int
     let burnInOffset: CGSize
 
-    static let lineWidth: CGFloat = 1.75
+    /// Thin on a phone, and in proportion on a tablet so the moon doesn't turn into a hairline.
+    static func lineWidth(for size: CGSize) -> CGFloat { max(1.75, min(size.width, size.height) * 0.0045) }
 
     var strokeColor: Color { Self.strokeColor(for: state, night: nightColor) }
 
@@ -52,23 +53,29 @@ struct SkyView: View {
     }
 
     var body: some View {
-        let style = StrokeStyle(lineWidth: Self.lineWidth, lineCap: .round, lineJoin: .round)
         let morph = CGFloat(state.morph)
-        ZStack {
-            Color.black
-            Group {
-                if starsEnabled {
-                    CountdownStars(total: starCount, lit: state.litStars(of: starCount))
-                        .stroke(strokeColor, style: StrokeStyle(lineWidth: 1.25, lineCap: .round))
+        GeometryReader { geo in
+            let width = Self.lineWidth(for: geo.size)
+            let style = StrokeStyle(lineWidth: width, lineCap: .round, lineJoin: .round)
+            ZStack {
+                Color.black
+                Group {
+                    if starsEnabled {
+                        CountdownStars(total: starCount, lit: state.litStars(of: starCount))
+                            .stroke(strokeColor, style: StrokeStyle(lineWidth: width * 0.72, lineCap: .round))
+                    }
+                    // The sun fills in softly as it wakes, so it reads from across the room.
+                    if morph > 0 {
+                        MoonSunBody(t: morph).fill(strokeColor.opacity(0.22 * state.morph))
+                    }
+                    MoonSunBody(t: morph).stroke(strokeColor, style: style)
+                    MoonSunFace(t: morph).stroke(strokeColor, style: style)
                 }
-                MoonSunBody(t: morph).stroke(strokeColor, style: style)
-                MoonSunFace(t: morph).stroke(strokeColor, style: style)
+                .opacity(opacity)
+                .offset(burnInOffset)
             }
-            .opacity(opacity)
-            .offset(burnInOffset)
         }
         .drawingGroup(opaque: true)
-        .ignoresSafeArea()
         .accessibilityElement()
         .accessibilityLabel(accessibilityText)
     }

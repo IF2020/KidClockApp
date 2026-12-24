@@ -177,5 +177,6 @@ check(abs(night.progress(at: start.addingTimeInterval(night.duration / 4)) - 0.2
 check(WakeCalculator.nextWakeIsWeekend(after: fri, weekdayMinutes: 405, weekendMinutes: 435, calendar: cal), "Friday night edits the weekend time")
 check(!WakeCalculator.nextWakeIsWeekend(after: sun, weekdayMinutes: 405, weekendMinutes: 435, calendar: cal), "Sunday night edits the weekday time")
 check(DesignStyle(rawValue: "dial") == .dial && DesignStyle.allCases.count == 6, "six looks")
+check(DesignStyle.allCases.filter { !$0.brightMorning } == [.classic, .dial], "only Classic and The Dial keep a black morning")
 
 if failures == 0 { print("All logic checks passed") } else { print("\(failures) check(s) failed"); exit(1) }

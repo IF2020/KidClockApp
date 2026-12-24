@@ -1,5 +1,6 @@
 package com.kidclock.moonrise.ui
 
+import androidx.compose.foundation.layout.widthIn
 import android.app.Activity
 import android.text.format.DateFormat
 import androidx.activity.compose.BackHandler
@@ -91,6 +92,7 @@ fun SleepModeScreen(schedule: SleepSchedule, settings: AppSettings, session: Ses
 
     val state = schedule.state(now)
     val (sx, sy) = BurnInShift.offset(now)
+    val brightMorning = settings.designStyle.brightMorning
 
     LaunchedEffect(state.stage) {
         if (state.stage != NightStage.OK_TO_WAKE || playedWake) return@LaunchedEffect
@@ -161,12 +163,14 @@ fun SleepModeScreen(schedule: SleepSchedule, settings: AppSettings, session: Ses
                     NightStage.WARMUP -> "The moon is getting warm. Morning is coming. Stay in bed quietly."
                     NightStage.OK_TO_WAKE -> "The sun is awake! Now you can come and get Mummy and Daddy."
                 },
-                color = Color(0xFF8C8C8C),
+                // The bright morning sky needs dark words.
+                color = if (brightMorning && state.morph > 0.5) hex(0x2B2540) else Color(0xFF9E9E9E),
                 fontSize = 20.sp,
                 textAlign = TextAlign.Center,
                 modifier = Modifier
                     .align(Alignment.TopCenter)
-                    .padding(top = 60.dp, start = 24.dp, end = 24.dp),
+                    .padding(top = 60.dp, start = 24.dp, end = 24.dp)
+                    .widthIn(max = 520.dp),
             )
         }
 
@@ -175,6 +179,9 @@ fun SleepModeScreen(schedule: SleepSchedule, settings: AppSettings, session: Ses
                 if (settings.pinEnabled && settings.pin.length == 4) showPin = true
                 else session.stop(settings)
             },
+            // Barely there at night; easy to find once the sun is up.
+            // Near-black already stands out on the bright mornings.
+            idleColor = if (state.stage == NightStage.OK_TO_WAKE && !brightMorning) Color(0xFF737373) else Color(0xFF1F1F1F),
             modifier = Modifier
                 .align(Alignment.BottomEnd)
                 .padding(24.dp),

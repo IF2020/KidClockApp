@@ -11,7 +11,7 @@ import com.kidclock.moonrise.core.SleepSchedule
  * Release builds aren't debuggable, so the extra is ignored there.
  */
 enum class ScreenshotScene {
-    HOME, SOUNDS, PICKER, DISPLAY, NIGHT, WARMUP, MORPH, SUN;
+    HOME, RECEIPT, SOUNDS, PICKER, DISPLAY, NIGHT, WARMUP, MORPH, SUN, DEMO;
 
     /** A fixed point in a night for the child-facing scenes. */
     fun schedule(now: Long = System.currentTimeMillis()): SleepSchedule? {
@@ -21,6 +21,7 @@ enum class ScreenshotScene {
             WARMUP -> SleepSchedule.night(now - 9 * h, now + 15 * 60_000L)
             MORPH -> SleepSchedule.night(now - 10 * h, now + 140_000L)
             SUN -> SleepSchedule.night(now - 11 * h, now - h)
+            DEMO -> SleepSchedule.demo(now - 60_000L)
             else -> null
         }
     }

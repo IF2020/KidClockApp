@@ -25,6 +25,25 @@ extension DesignStyle {
         }
     }
 
+    /// Colour of the parent screen's cards (nil keeps the system grey or white).
+    var card: Color? {
+        switch self {
+        case .dial: return hexColor(0x16171A)
+        case .buddy: return hexColor(0x34286E)
+        case .classic, .storybook, .sky, .clock: return nil
+        }
+    }
+
+    /// Headings, footers and captions, tinted to suit each page colour.
+    var secondaryInk: Color {
+        switch self {
+        case .classic, .dial: return Color(white: 0.64)
+        case .storybook, .clock: return hexColor(0x665D4E)
+        case .sky: return hexColor(0x525C7C)
+        case .buddy: return hexColor(0xC3BAE8)
+        }
+    }
+
     var fontDesign: Font.Design {
         switch self {
         case .classic, .dial: return .default
@@ -42,8 +61,7 @@ func clockText(_ minutes: Int) -> String {
 
 /// Minutes after midnight without AM/PM, e.g. "7:15", for tight spaces.
 func shortClockText(_ minutes: Int) -> String {
-    let d = Calendar.current.date(bySettingHour: minutes / 60, minute: minutes % 60, second: 0, of: Date()) ?? Date()
-    return d.formatted(.dateTime.hour(.defaultDigits(amPM: .omitted)).minute())
+    clockText(minutes).filter { $0.isNumber || $0 == ":" || $0 == "." }
 }
 
 /// The "Tonight" card at the top of the parent screen, drawn in the chosen look.
@@ -53,13 +71,19 @@ struct TonightCard: View {
     let demo: () -> Void
 
     var body: some View {
-        switch style {
-        case .storybook: StorybookCard(start: start, demo: demo)
-        case .dial: DialCard(start: start, demo: demo)
-        case .sky: SkyCard(start: start, demo: demo)
-        case .buddy: BuddyCard(start: start, demo: demo)
-        case .clock, .classic: ClockCard(start: start, demo: demo)
+        Group {
+            switch style {
+            case .classic: ClassicCard(start: start, demo: demo)
+            case .storybook: StorybookCard(start: start, demo: demo)
+            case .dial: DialCard(start: start, demo: demo)
+            case .sky: SkyCard(start: start, demo: demo)
+            case .buddy: BuddyCard(start: start, demo: demo)
+            case .clock: ClockCard(start: start, demo: demo)
+            }
         }
+        // Keep the card a comfortable width on iPad.
+        .frame(maxWidth: 480)
+        .frame(maxWidth: .infinity)
     }
 }
 
@@ -86,9 +110,72 @@ private struct StartButton: View {
 private struct DemoLink: View {
     let action: () -> Void
     var body: some View {
-        Button("Show the 10-second bedtime demo", action: action)
-            .font(.footnote)
-            .buttonStyle(.borderless)
+        Button(action: action) {
+            Text("Show the 10-second bedtime demo")
+                .font(.subheadline)
+                .frame(minHeight: 44)
+        }
+        .buttonStyle(.borderless)
+    }
+}
+
+/// Tonight's wake time with buttons to move it 15 minutes either way.
+private struct WakeNudger: View {
+    @EnvironmentObject private var settings: AppSettings
+    let design: Font.Design
+
+    var body: some View {
+        HStack(spacing: 18) {
+            nudge("minus", "15 minutes earlier", -15)
+            Text(clockText(settings.tonightWakeMinutes))
+                .font(.system(size: 44, weight: .bold, design: design))
+                .monospacedDigit()
+                .minimumScaleFactor(0.6)
+                .lineLimit(1)
+            nudge("plus", "15 minutes later", 15)
+        }
+    }
+
+    private func nudge(_ symbol: String, _ label: String, _ delta: Int) -> some View {
+        Button {
+            settings.tonightWakeMinutes = ClockMath.clampMorning(settings.tonightWakeMinutes + delta)
+        } label: {
+            Image(systemName: symbol)
+                .font(.title3.weight(.bold))
+                .frame(width: 48, height: 48)
+                .overlay(Circle().stroke(lineWidth: 2).opacity(0.6))
+                .contentShape(Circle())
+        }
+        .buttonStyle(.borderless)
+        .accessibilityLabel(label)
+    }
+}
+
+// MARK: - Classic
+
+private struct ClassicCard: View {
+    @EnvironmentObject private var settings: AppSettings
+    let start: () -> Void
+    let demo: () -> Void
+
+    var body: some View {
+        let wake = WakeCalculator.nextWake(after: Date(), weekdayMinutes: settings.weekdayWakeMinutes, weekendMinutes: settings.weekendWakeMinutes)
+        VStack(spacing: 12) {
+            SkyView(state: NightState(stage: .deepNight, starsRemaining: 1, warmth: 0.6, morph: 0), nightColor: settings.nightColor,
+                    strokeOpacity: 1, starsEnabled: settings.starsEnabled, starCount: settings.starCount, burnInOffset: .zero)
+                .frame(height: 168)
+                .clipShape(RoundedRectangle(cornerRadius: 14))
+                .accessibilityHidden(true)
+            Text("Sun rises \(wake.formatted(.dateTime.weekday(.wide)))")
+                .font(.subheadline)
+                .foregroundStyle(DesignStyle.classic.secondaryInk)
+                .padding(.top, 4)
+            WakeNudger(design: .default)
+            StartButton(title: "Start Sleep Mode", color: hexColor(0xFFB800), textColor: hexColor(0x2A1A00), design: .default, action: start)
+                .padding(.top, 4)
+            DemoLink(action: demo)
+        }
+        .padding(.vertical, 8)
     }
 }
 
@@ -101,43 +188,23 @@ private struct StorybookCard: View {
 
     var body: some View {
         VStack(spacing: 12) {
-            Image(systemName: "moon.zzz.fill")
-                .font(.system(size: 44))
-                .foregroundStyle(hexColor(0xE0A82E))
-                .accessibilityHidden(true)
+            Canvas { ctx, size in
+                drawNightcapMoon(ctx, center: CGPoint(x: size.width * 0.46, y: size.height * 0.62), r: size.height * 0.36)
+            }
+            .frame(width: 92, height: 92)
+            .accessibilityHidden(true)
             Text("Moon sleeps until")
                 .font(.system(.subheadline, design: .serif))
-                .foregroundStyle(.secondary)
-            HStack(spacing: 18) {
-                nudge("minus", "15 minutes earlier", -15)
-                Text(clockText(settings.tonightWakeMinutes))
-                    .font(.system(size: 44, weight: .bold, design: .serif))
-                    .monospacedDigit()
-                    .minimumScaleFactor(0.6)
-                    .lineLimit(1)
-                nudge("plus", "15 minutes later", 15)
-            }
+                .foregroundStyle(DesignStyle.storybook.secondaryInk)
+            WakeNudger(design: .serif)
             Text(settings.tonightIsWeekend ? "Weekend morning" : "Weekday morning")
                 .font(.system(.footnote, design: .serif))
-                .foregroundStyle(.secondary)
+                .foregroundStyle(DesignStyle.storybook.secondaryInk)
             StartButton(title: "Tuck in", color: hexColor(0x2B2540), textColor: hexColor(0xFBF6EC), design: .serif, action: start)
             DemoLink(action: demo)
         }
         .frame(maxWidth: .infinity)
         .padding(.vertical, 8)
-    }
-
-    private func nudge(_ symbol: String, _ label: String, _ delta: Int) -> some View {
-        Button {
-            settings.tonightWakeMinutes = ClockMath.clampMorning(settings.tonightWakeMinutes + delta)
-        } label: {
-            Image(systemName: symbol)
-                .font(.title3.weight(.bold))
-                .frame(width: 48, height: 48)
-                .overlay(Circle().stroke(lineWidth: 2))
-        }
-        .buttonStyle(.borderless)
-        .accessibilityLabel(label)
     }
 }
 
@@ -147,7 +214,7 @@ private struct DialCard: View {
     @EnvironmentObject private var settings: AppSettings
     let start: () -> Void
     let demo: () -> Void
-    private let side: CGFloat = 260
+    private let side: CGFloat = 290
 
     var body: some View {
         let now = Date()
@@ -157,7 +224,7 @@ private struct DialCard: View {
             ZStack {
                 Canvas { ctx, size in
                     let c = CGPoint(x: size.width / 2, y: size.height / 2)
-                    let R = size.width / 2 - 30
+                    let R = size.width / 2 - 49
                     let amber = hexColor(0xF5B83D)
                     ctx.stroke(circlePath(c, R), with: .color(Color(white: 0.16)), lineWidth: 26)
                     let a0 = ClockMath.dial24Angle(minutes: nowMin)
@@ -166,9 +233,9 @@ private struct DialCard: View {
                     var arc = Path()
                     arc.addArc(center: c, radius: R, startAngle: .degrees(a0 - 90), endAngle: .degrees(a1 - 90), clockwise: false)
                     ctx.stroke(arc, with: .color(amber), style: StrokeStyle(lineWidth: 26, lineCap: .round))
-                    for (i, label) in ["12", "6", "12", "6"].enumerated() {
-                        ctx.draw(Text(label).font(.caption2).foregroundColor(Color(white: 0.6)),
-                                 at: polar(c, Double(i) * .pi / 2, R + 22))
+                    for (i, label) in ["midnight", "6 am", "noon", "6 pm"].enumerated() {
+                        ctx.draw(Text(label).font(.system(size: 11)).foregroundColor(Color(white: 0.64)),
+                                 at: polar(c, Double(i) * .pi / 2, R + (i % 2 == 0 ? 28 : 34)))
                     }
                     let moonP = polar(c, a0 * .pi / 180, R)
                     ctx.fill(circlePath(moonP, 17), with: .color(.black))
@@ -176,13 +243,13 @@ private struct DialCard: View {
                     fillCrescent(ctx, center: moonP, r: 9, color: amber)
                     let sunP = polar(c, a1 * .pi / 180, R)
                     ctx.fill(circlePath(sunP, 19), with: .color(amber))
-                    ctx.fill(circlePath(sunP, 7), with: .color(.black))
+                    fillSunGlyph(ctx, center: sunP, r: 12, color: .black)
                 }
                 VStack(spacing: 2) {
                     Text(DurationText.short(wake.timeIntervalSince(now)))
                         .font(.system(size: 34, weight: .bold))
                         .monospacedDigit()
-                    Text("of night").font(.footnote).foregroundStyle(.secondary)
+                    Text("of night").font(.footnote).foregroundStyle(DesignStyle.dial.secondaryInk)
                 }
             }
             .frame(width: side, height: side)
@@ -202,7 +269,7 @@ private struct DialCard: View {
                 tile("Bedtime", now.formatted(date: .omitted, time: .shortened), .primary)
                 tile(settings.tonightIsWeekend ? "Sun up (weekend)" : "Sun up", clockText(settings.tonightWakeMinutes), hexColor(0xF5B83D))
             }
-            Text("Drag the sun around the ring").font(.footnote).foregroundStyle(.secondary)
+            Text("Drag the sun around the ring").font(.footnote).foregroundStyle(DesignStyle.dial.secondaryInk)
             StartButton(title: "Start night", color: hexColor(0xF5B83D), textColor: .black, design: .default, action: start)
             DemoLink(action: demo)
         }
@@ -212,12 +279,12 @@ private struct DialCard: View {
 
     private func tile(_ title: String, _ value: String, _ color: Color) -> some View {
         VStack(alignment: .leading, spacing: 2) {
-            Text(title).font(.caption).foregroundStyle(.secondary)
+            Text(title).font(.caption).foregroundStyle(DesignStyle.dial.secondaryInk)
             Text(value).font(.title3.weight(.bold)).foregroundStyle(color).monospacedDigit()
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(12)
-        .background(RoundedRectangle(cornerRadius: 14).fill(Color(white: 0.1)))
+        .background(RoundedRectangle(cornerRadius: 14).fill(Color(white: 0.14)))
     }
 }
 
@@ -250,10 +317,10 @@ private struct SkyCard: View {
                     Circle().fill(hexColor(0xF0A93B)).frame(width: 34, height: 34)
                         .overlay(Image(systemName: "sun.max.fill").font(.caption).foregroundStyle(.white))
                         .offset(x: x - 17, y: 17)
-                    Text("now").font(.caption2.weight(.bold)).foregroundStyle(.secondary).offset(x: 6, y: 58)
+                    Text("now").font(.caption2.weight(.bold)).foregroundStyle(DesignStyle.sky.secondaryInk).offset(x: 6, y: 58)
                     Text(clockText(settings.tonightWakeMinutes)).font(.caption.weight(.bold)).foregroundStyle(navy)
                         .fixedSize().offset(x: min(geo.size.width - 60, max(0, x - 26)), y: 0)
-                    Text("11 AM").font(.caption2.weight(.bold)).foregroundStyle(.secondary).offset(x: geo.size.width - 40, y: 58)
+                    Text("11 AM").font(.caption2.weight(.bold)).foregroundStyle(DesignStyle.sky.secondaryInk).offset(x: geo.size.width - 40, y: 58)
                 }
                 .contentShape(Rectangle())
                 .gesture(DragGesture(minimumDistance: 0).onChanged { g in
@@ -270,17 +337,17 @@ private struct SkyCard: View {
                 settings.tonightWakeMinutes = ClockMath.clampMorning(settings.tonightWakeMinutes + (dir == .increment ? 5 : -5))
             }
             Text("Drag the sun. The stars start to fade 30 minutes before sunrise.")
-                .font(.footnote).foregroundStyle(.secondary)
+                .font(.footnote).foregroundStyle(DesignStyle.sky.secondaryInk)
             HStack(spacing: 4) {
                 ForEach(Array(["M", "T", "W", "T", "F", "S", "S"].enumerated()), id: \.offset) { item in
                     let i = item.offset
                     let day = item.element
                     VStack(spacing: 2) {
-                        Text(day).font(.caption2).foregroundStyle(.secondary)
+                        Text(day).font(.caption2).foregroundStyle(DesignStyle.sky.secondaryInk)
                         Text(shortClockText(i >= 5 ? settings.weekendWakeMinutes : settings.weekdayWakeMinutes))
                             .font(.caption.weight(.bold))
                             .foregroundStyle(i >= 5 ? hexColor(0xB96A0A) : navy)
-                            .minimumScaleFactor(0.7).lineLimit(1)
+                            .lineLimit(1).fixedSize()
                     }
                     .frame(maxWidth: .infinity)
                 }
@@ -319,17 +386,19 @@ private struct BuddyCard: View {
             HStack(spacing: 12) {
                 Canvas { ctx, size in
                     drawPip(ctx, center: CGPoint(x: size.width / 2, y: size.height * 0.6), s: size.width * 0.36,
-                            body: mint, line: purple, awake: true)
+                            body: mint, innerEar: hexColor(0x6CC4A6), line: purple, awake: true)
                 }
                 .frame(width: 70, height: 70)
                 .accessibilityHidden(true)
                 Text(left == 0 ? "All done! Let's go to sleep." : "\(left) more job\(left == 1 ? "" : "s"), then I'll go to sleep with you!")
                     .font(.system(.subheadline, design: .rounded).weight(.semibold))
                     .foregroundStyle(purple)
-                    .padding(10)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.vertical, 10)
+                    .padding(.horizontal, 12)
                     .background(RoundedRectangle(cornerRadius: 14).fill(.white))
             }
-            Text("Bedtime routine").font(.system(.footnote, design: .rounded).weight(.semibold)).foregroundStyle(.secondary)
+            Text("Bedtime routine").font(.system(.footnote, design: .rounded).weight(.semibold)).foregroundStyle(DesignStyle.buddy.secondaryInk)
             ForEach(steps, id: \.self) { step in
                 let isDone = done.contains(step)
                 Button {
@@ -341,22 +410,22 @@ private struct BuddyCard: View {
                     HStack(spacing: 12) {
                         Image(systemName: isDone ? "checkmark.circle.fill" : "circle")
                             .font(.title2)
-                            .foregroundStyle(isDone ? mint : Color.secondary)
+                            .foregroundStyle(isDone ? mint : DesignStyle.buddy.secondaryInk)
                         Text(step)
                             .font(.system(.body, design: .rounded).weight(.semibold))
                             .strikethrough(isDone)
-                            .foregroundStyle(isDone ? .secondary : .primary)
+                            .foregroundStyle(isDone ? DesignStyle.buddy.secondaryInk : Color.white)
                         Spacer()
                     }
                     .padding(.vertical, 10)
                     .padding(.horizontal, 12)
-                    .background(RoundedRectangle(cornerRadius: 14).fill(hexColor(0x3A2D78)))
+                    .background(RoundedRectangle(cornerRadius: 14).fill(hexColor(0x43368A)))
                 }
                 .buttonStyle(.borderless)
                 .accessibilityAddTraits(isDone ? .isSelected : [])
             }
             Text("Pip wakes up at \(clockText(settings.tonightWakeMinutes))")
-                .font(.system(.footnote, design: .rounded)).foregroundStyle(.secondary)
+                .font(.system(.footnote, design: .rounded)).foregroundStyle(DesignStyle.buddy.secondaryInk)
             StartButton(title: "Night night, Pip", color: mint, textColor: purple, design: .rounded, action: start)
             DemoLink(action: demo).frame(maxWidth: .infinity)
         }
@@ -378,27 +447,9 @@ private struct ClockCard: View {
             Text("When can we get up?").font(.system(.title3, design: .rounded).weight(.bold))
             Canvas { ctx, size in
                 let c = CGPoint(x: size.width / 2, y: size.height / 2)
-                let R = size.width / 2 - 18
-                ctx.fill(circlePath(c, R), with: .color(.white))
-                ctx.stroke(circlePath(c, R), with: .color(ink.opacity(0.3)), lineWidth: 4)
-                let wakeA = ClockMath.clock12Angle(minutes: settings.tonightWakeMinutes)
-                var band = Path()
-                band.addArc(center: c, radius: R - 14, startAngle: .degrees(wakeA - 15 - 90), endAngle: .degrees(wakeA - 90), clockwise: false)
-                ctx.stroke(band, with: .color(hexColor(0xF3A04A)), style: StrokeStyle(lineWidth: 12, lineCap: .round))
-                for i in 1...12 {
-                    ctx.draw(Text("\(i)").font(.system(size: 18, weight: .semibold, design: .rounded)).foregroundColor(ink),
-                             at: polar(c, Double(i) * .pi / 6, R - 36))
-                }
-                let sp = polar(c, wakeA * .pi / 180, R)
-                ctx.fill(circlePath(sp, 15), with: .color(hexColor(0xFFC23D)))
-                ctx.stroke(circlePath(sp, 15), with: .color(ink), lineWidth: 2)
-                var hands = Path()
-                hands.move(to: c); hands.addLine(to: polar(c, wakeA * .pi / 180, R * 0.5))
-                ctx.stroke(hands, with: .color(ink), style: StrokeStyle(lineWidth: 8, lineCap: .round))
-                var minute = Path()
-                minute.move(to: c); minute.addLine(to: polar(c, Double(settings.tonightWakeMinutes % 60) / 60 * 2 * .pi, R * 0.78))
-                ctx.stroke(minute, with: .color(ink), style: StrokeStyle(lineWidth: 4, lineCap: .round))
-                ctx.fill(circlePath(c, 6), with: .color(ink))
+                let wake = settings.tonightWakeMinutes
+                drawClockFace(ctx, center: c, r: size.width / 2 - 18, ink: ink, sunFill: hexColor(0xFFC23D), band: hexColor(0xF3A04A),
+                              bandFrom: wake - 30, sunAt: wake, handsAt: wake, faceFill: .white)
             }
             .frame(width: side, height: side)
             .contentShape(Circle())
@@ -414,7 +465,7 @@ private struct ClockCard: View {
             Text(clockText(settings.tonightWakeMinutes))
                 .font(.system(size: 30, weight: .bold, design: .rounded)).monospacedDigit()
             Text("Drag the sun sticker to where the little hand points at wake-up.")
-                .font(.system(.footnote, design: .rounded)).foregroundStyle(.secondary).multilineTextAlignment(.center)
+                .font(.system(.footnote, design: .rounded)).foregroundStyle(DesignStyle.clock.secondaryInk).multilineTextAlignment(.center)
             StartButton(title: "Start night clock", color: ink, textColor: .white, design: .rounded, action: start)
             DemoLink(action: demo)
         }
